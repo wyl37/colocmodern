@@ -91,14 +91,8 @@ validate_coloc_finemap <- function(x) {
 ##'
 ##' log ABF = (log(1 - r) + r z^2) / 2
 ##'
-##' where r = W / (W + V), W is the square of the effect prior, V is the
-##' variance of the estimated effect, and z is its z-score. From `beta` and
-##' `varbeta`, z is `beta / sqrt(varbeta)` and V is `varbeta`. Without them,
-##' both are approximated from `pvalues`, `MAF` and `N`, and from `s` for a
-##' case-control trait. Please give `beta` and `varbeta` where available.
-##'
-##' The dataset is checked with [check_dataset()] for the engine on every
-##' call, as it may have changed since it was made.
+##' where r = W / (W + V), W is the prior effect variance, V is the
+##' variance of the estimated effect, and z is its z-score.
 ##'
 ##' @param x a dataset made with [coloc_dataset()] or [as_coloc_dataset()]
 ##' @param engine the fine-mapping method, `"wakefield"`

@@ -38,14 +38,8 @@ approximate Bayes factor (ABF), which assumes one causal snp:
 
 log ABF = (log(1 - r) + r z^2) / 2
 
-where r = W / (W + V), W is the square of the effect prior, V is the
-variance of the estimated effect, and z is its z-score. From \code{beta} and
-\code{varbeta}, z is \code{beta / sqrt(varbeta)} and V is \code{varbeta}. Without them,
-both are approximated from \code{pvalues}, \code{MAF} and \code{N}, and from \code{s} for a
-case-control trait. Please give \code{beta} and \code{varbeta} where available.
-
-The dataset is checked with \code{\link[=check_dataset]{check_dataset()}} for the engine on every
-call, as it may have changed since it was made.
+where r = W / (W + V), W is the prior effect variance, V is the
+variance of the estimated effect, and z is its z-score.
 }
 \examples{
 f <- finemap(as_coloc_dataset(coloc_test_data$D1))
