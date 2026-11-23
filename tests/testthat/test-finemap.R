@@ -68,7 +68,7 @@ test_that("as_coloc_finemap() refuses a matrix or vector without snp ids", {
 })
 
 test_that("as_coloc_finemap() says what it takes when given anything else", {
-    takes <- "; as_coloc_finemap() takes a matrix of log Bayes factors, a numeric vector or a coloc_finemap"
+    takes <- "; as_coloc_finemap() takes a matrix of log Bayes factors, a numeric vector, a SuSiE fit or a coloc_finemap"
     e <- expect_error(as_coloc_finemap(list(bf = lbf)))
     expect_identical(conditionMessage(e), paste0("x is a list", takes))
     expect_null(conditionCall(e))
@@ -398,15 +398,15 @@ test_that("finemap() refuses anything but a coloc_dataset, and names x and as_co
     expect_identical(conditionMessage(e), not_dataset("a list"))
 })
 
-test_that("finemap() refuses an engine other than wakefield", {
-    for (bad in list("susie", c("wakefield", "susie"), 1)) {
+test_that("finemap() refuses an engine other than wakefield or susie", {
+    for (bad in list("lasso", c("susie", "wakefield"), 1)) {
         e <- expect_error(finemap(D, engine = bad))
-        expect_identical(conditionMessage(e), "engine must be one of: wakefield")
+        expect_identical(conditionMessage(e), "engine must be one of: wakefield, susie")
         expect_null(conditionCall(e))
     }
     ## the engine is checked before its settings
-    e <- expect_error(finemap(D, engine = "susie", L = 5))
-    expect_identical(conditionMessage(e), "engine must be one of: wakefield")
+    e <- expect_error(finemap(D, engine = "lasso", L = 5))
+    expect_identical(conditionMessage(e), "engine must be one of: wakefield, susie")
 })
 
 test_that("finemap() takes only the engine's settings, each by name", {

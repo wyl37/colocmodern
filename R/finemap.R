@@ -94,8 +94,12 @@ validate_coloc_finemap <- function(x) {
 ##' where r = W / (W + V), W is the prior effect variance, V is the
 ##' variance of the estimated effect, and z is its z-score.
 ##'
+##' With `engine = "susie"`, SuSiE fine-maps the trait allowing more than one
+##' causal snp, and each credible set it finds holds one causal snp. It needs
+##' `LD` and `N`, and `z` or both `beta` and `varbeta`, and the susieR package.
+##'
 ##' @param x a dataset made with [coloc_dataset()] or [as_coloc_dataset()]
-##' @param engine the fine-mapping method, `"wakefield"`
+##' @param engine the fine-mapping method, `"wakefield"` or `"susie"`
 ##' @param ... the engine's settings, each by name. `"wakefield"` takes
 ##'     `effect_priors`, the prior standard deviation of a causal snp's
 ##'     effect, named by the type of trait: `quant` in units of the trait's
@@ -104,43 +108,83 @@ validate_coloc_finemap <- function(x) {
 ##'     you are doing. With `beta` and `varbeta`, the prior for a quantitative
 ##'     trait is multiplied by `sdY`; when the dataset has no `sdY`, it is
 ##'     estimated from `varbeta`, `MAF` and `N`, with a warning. Please give
-##'     `sdY` if known.
-##' @return A `coloc_finemap`, described in [as_coloc_finemap()]. With
-##'     `engine = "wakefield"`, `bf` has one row and `idx` is 1. `snps` holds
+##'     `sdY` if known. `"susie"` takes `max_iter`, the most iterations of
+##'     the first fit, 100 by default; `rerun`, whether to fit again with 100
+##'     times as many when the first fit has not converged, `TRUE` by default;
+##'     and the settings of [susieR::susie_rss()] other than those that come
+##'     from the dataset, such as `z`, `R` and `n`.
+##' @return A `coloc_finemap`, described in [as_coloc_finemap()]. `snps` holds
 ##'     `snp`, `position` when the dataset has it, and `z`, the z-score of each
-##'     snp. `args` holds `effect_priors` as given, or the default.
+##'     snp. With `engine = "wakefield"`, `bf` has one row and `idx` is 1, and
+##'     `args` holds `effect_priors` as given, or the default. With
+##'     `engine = "susie"`, `bf` has one row for each credible set, `idx` is
+##'     the credible set's row in the fit, and `args` holds `max_iter` and
+##'     `rerun`, as given or at their defaults, the other settings given, and
+##'     the fit's prior weights.
 ##' @references Wakefield J (2009). Bayes factors for genome-wide association
 ##'     studies: comparison with P-values. Genetic Epidemiology 33(1),
 ##'     79-86. \doi{10.1002/gepi.20359}
+##'
+##' Wang G, Sarkar A, Carbonetto P, Stephens M (2020). A simple new approach
+##' to variable selection in regression, with application to genetic fine
+##' mapping. Journal of the Royal Statistical Society Series B 82(5),
+##' 1273-1300. \doi{10.1111/rssb.12388}
+##'
+##' Zou Y, Carbonetto P, Wang G, Stephens M (2022). Fine-mapping from
+##' summary data with the "Sum of Single Effects" model. PLOS Genetics
+##' 18(7), e1010299. \doi{10.1371/journal.pgen.1010299}
+##'
 ##' @seealso [check_dataset()] for what a dataset holds, and
 ##'     [as_coloc_finemap()] for log Bayes factors computed elsewhere
 ##' @export
 ##' @examples
-##' f <- finemap(as_coloc_dataset(coloc_test_data$D1))
+##' f <- finemap(as_coloc_dataset(coloc_test_data$D1), engine = "wakefield")
 ##' f
-finemap <- function(x, engine = "wakefield", ...) {
+##' if (requireNamespace("susieR", quietly = TRUE)) {
+##'     f <- finemap(as_coloc_dataset(coloc_test_data$D3), engine = "susie")
+##'     f
+##' }
+finemap <- function(x, engine = c("wakefield", "susie"), ...) {
     .need_coloc_dataset(x, "x")
     engine <- tryCatch(match.arg(engine), error = function(e)
         stop("engine must be one of: ", paste(eval(formals(finemap)$engine), collapse = ", "),
              call. = FALSE))
+    if (engine == "susie" && !.has_susieR())
+        stop("engine \"susie\" needs the susieR package; install it with ",
+             "install.packages(\"susieR\")", call. = FALSE)
 
     ## The engine's settings are the arguments of its function after the
-    ## dataset, and args records each one as given, or its default.
-    run <- wakefield_bf
-    args <- lapply(formals(run)[-1L], eval, envir = environment(run))
+    ## dataset, and for SuSiE the settings it passes on to susie_rss(). args
+    ## records each as given, or its default when the function gives one.
+    run <- switch(engine, wakefield = wakefield_bf, susie = run_susie)
+    own <- formals(run)[-1L]
+    own <- own[names(own) != "..."]
+    has_default <- !vapply(own, function(a) identical(a, quote(expr = )), NA)
+    args <- lapply(own[has_default], eval, envir = environment(run))
+    passed_on <- if (engine == "susie") .susie_settings() else character(0)
+    takes <- paste0("finemap() with engine \"", engine, "\" takes ",
+                    paste(names(own), collapse = ", "),
+                    if (length(passed_on))
+                        " and the settings of susieR::susie_rss() that don't come from the dataset")
     settings <- list(...)
     given <- names(settings)
-    takes <- paste0("finemap() with engine \"", engine, "\" takes ",
-                    paste(names(args), collapse = ", "))
     ## a setting with no name would bind by position, to a different setting
     ## for each engine
     if (length(settings) > 0L && (is.null(given) || any(given == "")))
         stop(takes, ", by name; it was given a setting with no name", call. = FALSE)
-    unknown <- setdiff(given, names(args))
+    unknown <- setdiff(given, c(names(own), passed_on))
     if (length(unknown) > 0L)
         stop(takes, "; it was given ", paste(unknown, collapse = ", "), call. = FALSE)
     args[given] <- settings
 
+    if (engine == "susie") {
+        f <- as_coloc_finemap(do.call(run, c(list(x), args)))
+        snps <- f$snps
+        if ("position" %in% names(x))
+            snps$position <- x$position
+        snps$z <- .susie_z(x)
+        return(new_coloc_finemap(f$bf, f$idx, snps, engine, c(args, f$args)))
+    }
     w <- do.call(run, c(list(x), args))
     snps <- data.frame(snp = w$snp, stringsAsFactors = FALSE)
     if ("position" %in% names(x))
@@ -158,20 +202,23 @@ finemap <- function(x, engine = "wakefield", ...) {
 ##' one from natural log Bayes factors you have computed yourself.
 ##'
 ##' From a matrix, each row is a signal, `engine` is `"external"`, and `args`
-##' is empty. A vector is treated as a single signal. A `coloc_finemap` is
-##' returned as it is. If a `"null"` column (or element) is present, it is
-##' placed last in `bf` and excluded from `snps`.
+##' is empty. A vector is treated as a single signal. From a SuSiE fit, each
+##' credible set is a signal, `engine` is `"susie"`, and `args` holds the fit's
+##' prior weights. A `coloc_finemap` is returned as it is. If a `"null"` column
+##' (or element) is present, it is placed last in `bf` and excluded from `snps`.
 ##'
 ##' @param x a numeric matrix of natural log Bayes factors (signals x snps),
 ##'   with snp ids as column names or given in `snps`; a numeric vector of
 ##'   natural log Bayes factors, named by snp id or with snp ids given in
-##'   `snps`; or a `coloc_finemap`.
+##'   `snps`; a SuSiE fit made with snp ids, as the dimnames of LD or the
+##'   column names of X; or a `coloc_finemap`.
 ##' @param snps optional snp ids for the columns of `x`: a character vector, or
 ##'   a `data.frame` with a `snp` column. Other columns of a `data.frame` are
 ##'   kept in `snps`. When `x` has snp ids as names, `snps` must have the same
-##'   ids in the same order, without `"null"`.
+##'   ids in the same order, without `"null"`. Not taken with a SuSiE fit.
 ##' @param idx optional whole numbers above 0, one per signal, such as the
 ##'   SuSiE credible set each signal came from. By default, the row number.
+##'   Not taken with a SuSiE fit.
 ##' @param ... not used. An argument given here stops with an error, so a
 ##'   misspelt `snps` or `idx` is not ignored.
 ##' @return A list of class `"coloc_finemap"` with these elements:
@@ -269,7 +316,7 @@ as_coloc_finemap.coloc_finemap <- function(x, ...) {
 ##' @export
 as_coloc_finemap.default <- function(x, ...) {
     stop("x is ", .what_is(x), "; as_coloc_finemap() takes a matrix of log Bayes factors, ",
-         "a numeric vector or a coloc_finemap", call. = FALSE)
+         "a numeric vector, a SuSiE fit or a coloc_finemap", call. = FALSE)
 }
 
 ##' @export
