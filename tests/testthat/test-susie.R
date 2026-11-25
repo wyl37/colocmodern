@@ -135,13 +135,15 @@ test_that("SuSiE stops when it doesn't converge in max_iter iterations", {
                    "IBSS algorithm did not converge in 2 iterations")
     expect_identical(conditionMessage(e),
                      paste0("susie_rss() did not converge in 2 iterations; give a larger max_iter, ",
-                            "and please check the allele alignment between z and LD"))
+                            "and please check the allele alignment between z and LD, ",
+                            "for example with check_alignment()"))
     expect_null(conditionCall(e))
     expect_warning(e <- expect_error(finemap(D3, engine = "susie", max_iter = 1)),
                    "IBSS algorithm did not converge in 1 iteration")
     expect_identical(conditionMessage(e),
                      paste0("susie_rss() did not converge in 1 iteration; give a larger max_iter, ",
-                            "and please check the allele alignment between z and LD"))
+                            "and please check the allele alignment between z and LD, ",
+                            "for example with check_alignment()"))
     ## a run that converges says nothing
     expect_silent(finemap(D3, engine = "susie"))
 })
@@ -152,7 +154,8 @@ test_that("the message gives a large count of iterations in full", {
     e <- expect_error(finemap(D3, engine = "susie", max_iter = 100000))
     expect_identical(conditionMessage(e),
                      paste0("susie_rss() did not converge in 100000 iterations; give a larger max_iter, ",
-                            "and please check the allele alignment between z and LD"))
+                            "and please check the allele alignment between z and LD, ",
+                            "for example with check_alignment()"))
 })
 
 test_that("as_coloc_finemap() takes a SuSiE fit, as finemap() does", {
