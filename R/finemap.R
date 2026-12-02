@@ -143,8 +143,8 @@ finemap <- function(x, engine = c("wakefield", "susie"), ...) {
         stop("engine must be one of: ", paste(eval(formals(finemap)$engine), collapse = ", "),
              call. = FALSE))
     if (engine == "susie" && !.has_susieR())
-        stop("engine \"susie\" needs the susieR package; install it with ",
-             "install.packages(\"susieR\")", call. = FALSE)
+        stop("engine 'susie' needs the susieR package; install it with ",
+             "install.packages('susieR')", call. = FALSE)
 
     ## The engine's settings are the arguments of its function after the
     ## dataset, and for SuSiE the settings it passes on to susie_rss(). args

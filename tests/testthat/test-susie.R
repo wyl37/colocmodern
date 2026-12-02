@@ -175,7 +175,7 @@ test_that("without susieR, engine susie stops with how to install it, after x is
     local_mocked_bindings(.has_susieR = function() FALSE)
     e <- expect_error(finemap(D3, engine = "susie"))
     expect_identical(conditionMessage(e),
-                     'engine "susie" needs the susieR package; install it with install.packages("susieR")')
+                     "engine 'susie' needs the susieR package; install it with install.packages('susieR')")
     expect_null(conditionCall(e))
     e <- expect_error(finemap(d3, engine = "susie"))
     expect_identical(conditionMessage(e),
