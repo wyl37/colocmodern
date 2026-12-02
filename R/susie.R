@@ -22,9 +22,6 @@
             c("...", .susie_set_by_run))
 }
 
-## A function, so a test can stand in for a missing susieR
-.has_susieR <- function() requireNamespace("susieR", quietly = TRUE)
-
 ## The z-scores SuSiE fine-maps from: the dataset's z, or beta / sqrt(varbeta)
 .susie_z <- function(d) {
     if ("z" %in% names(d)) d$z else d$beta / sqrt(d$varbeta)

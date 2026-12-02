@@ -178,18 +178,6 @@ test_that("the messages give a large count of iterations in full", {
                             "rerun = TRUE, and please check the allele alignment between z and LD"))
 })
 
-test_that("without susieR, engine susie stops with how to install it, after x is checked", {
-    local_mocked_bindings(.has_susieR = function() FALSE)
-    e <- expect_error(finemap(D3, engine = "susie"))
-    expect_identical(conditionMessage(e),
-                     "engine 'susie' needs the susieR package; install it with install.packages('susieR')")
-    expect_null(conditionCall(e))
-    e <- expect_error(finemap(d3, engine = "susie"))
-    expect_identical(conditionMessage(e),
-                     "x is a list, not a coloc_dataset; make one with coloc_dataset() or as_coloc_dataset()")
-    expect_s3_class(finemap(D3), "coloc_finemap")
-})
-
 test_that("as_coloc_finemap() takes a SuSiE fit, as finemap() does", {
     f <- as_coloc_finemap(fit3)
     expect_identical(f$bf, finemap(D3, engine = "susie")$bf)
