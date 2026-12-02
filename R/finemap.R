@@ -113,14 +113,7 @@ validate_coloc_finemap <- function(x) {
 ##'     times as many when the first fit has not converged, `TRUE` by default;
 ##'     and the settings of [susieR::susie_rss()] other than those that come
 ##'     from the dataset, such as `z`, `R` and `n`.
-##' @return A `coloc_finemap`, described in [as_coloc_finemap()]. `snps` holds
-##'     `snp`, `position` when the dataset has it, and `z`, the z-score of each
-##'     snp. With `engine = "wakefield"`, `bf` has one row and `idx` is 1, and
-##'     `args` holds `effect_priors` as given, or the default. With
-##'     `engine = "susie"`, `bf` has one row for each credible set, `idx` is
-##'     the credible set's row in the fit, and `args` holds `max_iter` and
-##'     `rerun`, as given or at their defaults, the other settings given, and
-##'     the fit's prior weights.
+##' @return A `coloc_finemap`, described in [as_coloc_finemap()].
 ##' @references Wakefield J (2009). Bayes factors for genome-wide association
 ##'     studies: comparison with P-values. Genetic Epidemiology 33(1),
 ##'     79-86. \doi{10.1002/gepi.20359}

@@ -26,14 +26,7 @@ and the settings of \code{\link[susieR:susie_rss]{susieR::susie_rss()}} other th
 from the dataset, such as \code{z}, \code{R} and \code{n}.}
 }
 \value{
-A \code{coloc_finemap}, described in \code{\link[=as_coloc_finemap]{as_coloc_finemap()}}. \code{snps} holds
-\code{snp}, \code{position} when the dataset has it, and \code{z}, the z-score of each
-snp. With \code{engine = "wakefield"}, \code{bf} has one row and \code{idx} is 1, and
-\code{args} holds \code{effect_priors} as given, or the default. With
-\code{engine = "susie"}, \code{bf} has one row for each credible set, \code{idx} is
-the credible set's row in the fit, and \code{args} holds \code{max_iter} and
-\code{rerun}, as given or at their defaults, the other settings given, and
-the fit's prior weights.
+A \code{coloc_finemap}, described in \code{\link[=as_coloc_finemap]{as_coloc_finemap()}}.
 }
 \description{
 \code{finemap()} gives, for each snp in one trait's dataset, the natural log
