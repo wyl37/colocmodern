@@ -104,6 +104,13 @@ test_that("finemap() refuses a setting SuSiE doesn't take, or one SuSiE is given
                             "by name; it was given a setting with no name"))
 })
 
+test_that("finemap() passes on standardize, X_colmeans and y_mean, which don't change bf", {
+    f <- finemap(D3, engine = "susie", standardize = FALSE, X_colmeans = rep(1, length(z3)),
+                 y_mean = 5)
+    expect_identical(f$bf, lbf_at_cs(fit3))
+    expect_identical(f$args$standardize, FALSE)
+})
+
 test_that("finemap() checks the dataset for SuSiE", {
     no_ld <- D3
     no_ld$LD <- NULL

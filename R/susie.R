@@ -11,10 +11,8 @@
 ## * bhat, shat and var_y, which give the data in place of z.
 ## * maf and maf_thresh, which drop snps before the fit, so the fit no longer
 ##   matches d's snps.
-## * X_colmeans, y_mean and standardize, which don't change the log Bayes
-##   factors of a fit from z.
 .susie_set_by_run <- c("z", "R", "n", "bhat", "shat", "var_y", "XtX", "Xty", "yty",
-                       "X_colmeans", "y_mean", "maf", "maf_thresh", "standardize")
+                       "maf", "maf_thresh")
 
 ## The settings finemap() passes on to susie_rss(), which passes most of them on
 ## in its ... to susie_suff_stat(). Read from susieR, so they follow its version.
