@@ -13,14 +13,14 @@ as_coloc_finemap(x, ...)
 
 \method{as_coloc_finemap}{numeric}(x, snps = NULL, idx = 1L, ...)
 
-\method{as_coloc_finemap}{susie}(x, ...)
+\method{as_coloc_finemap}{susie}(x, snps = NULL, ...)
 }
 \arguments{
 \item{x}{a numeric matrix of natural log Bayes factors (signals x snps),
 with snp ids as column names or given in \code{snps}; a numeric vector of
 natural log Bayes factors, named by snp id or with snp ids given in
-\code{snps}; a SuSiE fit made with snp ids, as the dimnames of LD or the
-column names of X; or a \code{coloc_finemap}.}
+\code{snps}; a SuSiE fit, with snp ids as the dimnames of LD or the column
+names of X, or given in \code{snps}; or a \code{coloc_finemap}.}
 
 \item{...}{not used. An argument given here stops with an error, so a
 misspelt \code{snps} or \code{idx} is not ignored.}
@@ -28,7 +28,7 @@ misspelt \code{snps} or \code{idx} is not ignored.}
 \item{snps}{optional snp ids for the columns of \code{x}: a character vector, or
 a \code{data.frame} with a \code{snp} column. Other columns of a \code{data.frame} are
 kept in \code{snps}. When \code{x} has snp ids as names, \code{snps} must have the same
-ids in the same order, without \code{"null"}. Not taken with a SuSiE fit.}
+ids in the same order, without \code{"null"}.}
 
 \item{idx}{optional whole numbers above 0, one per signal, such as the
 SuSiE credible set each signal came from. By default, the row number.

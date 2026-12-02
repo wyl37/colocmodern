@@ -49,18 +49,25 @@ run_susie <- function(d, max_iter = 10000, ...) {
 
 ##' @rdname as_coloc_finemap
 ##' @export
-as_coloc_finemap.susie <- function(x, ...) {
+as_coloc_finemap.susie <- function(x, snps = NULL, ...) {
     .no_dots(...)
-    lbf <- x$lbf_variable
-    cn <- colnames(lbf)
-    if (is.null(cn))
-        stop("the SuSiE fit has no snp ids; give susie_rss() an LD matrix with snp ids as ",
-             "dimnames, or give rows of lbf_variable to as_coloc_finemap() with snps and idx",
-             call. = FALSE)
     idx <- x$sets$cs_index
     if (is.null(idx))
         idx <- integer(0)
-    new_coloc_finemap(lbf[idx, , drop = FALSE], idx,
-                      data.frame(snp = cn[cn != "null"], stringsAsFactors = FALSE),
-                      "susie", list(prior_weights = stats::setNames(x$pi, cn)))
+    bf <- x$lbf_variable[idx, , drop = FALSE]
+    if (is.null(colnames(bf))) {
+        if (is.null(snps))
+            stop("the SuSiE fit has no snp ids; give them in snps", call. = FALSE)
+        ## A fit with null_weight above 0 has a null column, at null_index
+        ids <- if (is.data.frame(snps)) snps[["snp"]] else snps
+        if (isTRUE(x$null_index > 0))
+            ids <- append(as.character(ids), "null", after = x$null_index - 1L)
+        ## When snps has too few or too many ids, bf stays unnamed, so
+        ## as_coloc_finemap() below stops and gives the counts of snps and bf
+        if (length(ids) == ncol(bf))
+            colnames(bf) <- ids
+    }
+    f <- as_coloc_finemap(bf, snps = snps, idx = idx)
+    new_coloc_finemap(f$bf, f$idx, f$snps, "susie",
+                      list(prior_weights = stats::setNames(x$pi, colnames(bf))))
 }

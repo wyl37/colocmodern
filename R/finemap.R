@@ -199,12 +199,12 @@ finemap <- function(x, engine = c("wakefield", "susie"), ...) {
 ##' @param x a numeric matrix of natural log Bayes factors (signals x snps),
 ##'   with snp ids as column names or given in `snps`; a numeric vector of
 ##'   natural log Bayes factors, named by snp id or with snp ids given in
-##'   `snps`; a SuSiE fit made with snp ids, as the dimnames of LD or the
-##'   column names of X; or a `coloc_finemap`.
+##'   `snps`; a SuSiE fit, with snp ids as the dimnames of LD or the column
+##'   names of X, or given in `snps`; or a `coloc_finemap`.
 ##' @param snps optional snp ids for the columns of `x`: a character vector, or
 ##'   a `data.frame` with a `snp` column. Other columns of a `data.frame` are
 ##'   kept in `snps`. When `x` has snp ids as names, `snps` must have the same
-##'   ids in the same order, without `"null"`. Not taken with a SuSiE fit.
+##'   ids in the same order, without `"null"`.
 ##' @param idx optional whole numbers above 0, one per signal, such as the
 ##'   SuSiE credible set each signal came from. By default, the row number.
 ##'   Not taken with a SuSiE fit.

@@ -164,12 +164,32 @@ test_that("as_coloc_finemap() takes a SuSiE fit, as finemap() does", {
     expect_identical(f$args, list(prior_weights = setNames(fit3$pi, d3$snp)))
 })
 
-test_that("as_coloc_finemap() refuses a SuSiE fit without snp ids, and any other argument", {
+test_that("as_coloc_finemap() takes the snp ids of a SuSiE fit without them from snps", {
+    fit <- susieR::susie_rss(z = z3, R = unname(d3$LD), n = d3$N)
+    expect_identical(as_coloc_finemap(fit, snps = d3$snp), as_coloc_finemap(fit3))
+    f <- as_coloc_finemap(fit, snps = data.frame(snp = d3$snp, maf = d3$MAF))
+    expect_identical(f$bf, lbf_at_cs(fit3))
+    expect_identical(f$snps$maf, d3$MAF)
+    ## with null_weight, SuSiE's column for no effect stays last in bf
+    fit <- suppressWarnings(susieR::susie_rss(z = z3, R = unname(d3$LD), n = d3$N, null_weight = 0.1))
+    f <- as_coloc_finemap(fit, snps = d3$snp)
+    expect_identical(colnames(f$bf), c(d3$snp, "null"))
+    expect_identical(f$snps$snp, d3$snp)
+    expect_identical(names(f$args$prior_weights), c(d3$snp, "null"))
+})
+
+test_that("as_coloc_finemap() checks snps given with a SuSiE fit", {
+    fit <- susieR::susie_rss(z = z3, R = unname(d3$LD), n = d3$N)
+    e <- expect_error(as_coloc_finemap(fit, snps = d3$snp[-1]))
+    expect_identical(conditionMessage(e), "snps has 499 snps but x has 500 log Bayes factors per signal")
+    e <- expect_error(as_coloc_finemap(fit3, snps = rev(d3$snp)))
+    expect_identical(conditionMessage(e), "snps$snp must be the column names of bf, in the same order, without null")
+})
+
+test_that("as_coloc_finemap() refuses a SuSiE fit without snp ids or snps, and idx", {
     fit <- susieR::susie_rss(z = z3, R = unname(d3$LD), n = d3$N)
     e <- expect_error(as_coloc_finemap(fit))
-    expect_identical(conditionMessage(e),
-                     paste0("the SuSiE fit has no snp ids; give susie_rss() an LD matrix with snp ids ",
-                            "as dimnames, or give rows of lbf_variable to as_coloc_finemap() with snps and idx"))
+    expect_identical(conditionMessage(e), "the SuSiE fit has no snp ids; give them in snps")
     expect_null(conditionCall(e))
     e <- expect_error(as_coloc_finemap(fit3, idx = 1:2))
     expect_identical(conditionMessage(e), "unused argument: idx")
