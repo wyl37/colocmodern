@@ -399,14 +399,11 @@ test_that("finemap() refuses anything but a coloc_dataset, and names x and as_co
 })
 
 test_that("finemap() refuses an engine other than wakefield or susie", {
-    for (bad in list("lasso", c("susie", "wakefield"), 1)) {
-        e <- expect_error(finemap(D, engine = bad))
-        expect_identical(conditionMessage(e), "engine must be one of: wakefield, susie")
-        expect_null(conditionCall(e))
-    }
+    expect_error(finemap(D, engine = "lasso"), "'arg' should be one of")
+    expect_error(finemap(D, engine = c("susie", "wakefield")), "'arg' must be of length 1")
+    expect_error(finemap(D, engine = 1), "'arg' must be NULL or a character vector")
     ## the engine is checked before its settings
-    e <- expect_error(finemap(D, engine = "lasso", L = 5))
-    expect_identical(conditionMessage(e), "engine must be one of: wakefield, susie")
+    expect_error(finemap(D, engine = "lasso", L = 5), "'arg' should be one of")
 })
 
 test_that("finemap() takes only the engine's settings, each by name", {

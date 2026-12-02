@@ -139,9 +139,7 @@ validate_coloc_finemap <- function(x) {
 ##' }
 finemap <- function(x, engine = c("wakefield", "susie"), ...) {
     .need_coloc_dataset(x, "x")
-    engine <- tryCatch(match.arg(engine), error = function(e)
-        stop("engine must be one of: ", paste(eval(formals(finemap)$engine), collapse = ", "),
-             call. = FALSE))
+    engine <- match.arg(engine)
     if (engine == "susie" && !.has_susieR())
         stop("engine 'susie' needs the susieR package; install it with ",
              "install.packages('susieR')", call. = FALSE)
