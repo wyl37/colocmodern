@@ -28,36 +28,23 @@
 }
 
 ## Runs SuSiE on d with susieR::susie_rss(), with LD in the dataset's snp
-## order and n = N, and passes SuSiE's other settings in ... on to it. A fit
-## that has not converged in max_iter iterations is run once more with 100
-## times as many, unless rerun is FALSE. If that run fails too, or rerun is
-## FALSE, run_susie() stops.
-run_susie <- function(d, max_iter = 100, rerun = TRUE, ...) {
+## order and n = N, and passes SuSiE's other settings in ... on to it. If the
+## fit has not converged in max_iter iterations, run_susie() stops.
+run_susie <- function(d, max_iter = 10000, ...) {
     if (!is.numeric(max_iter) || length(max_iter) != 1L || !is.finite(max_iter) ||
         max_iter < 1 || max_iter != round(max_iter))
         stop("max_iter must be a whole number above 0", call. = FALSE)
-    if (!isTRUE(rerun) && !isFALSE(rerun))
-        stop("rerun must be TRUE or FALSE", call. = FALSE)
     check_dataset(d, engine = "susie")
     z <- stats::setNames(.susie_z(d), d$snp)
     LD <- d$LD[d$snp, d$snp, drop = FALSE]
-    tries <- if (rerun) c(max_iter, max_iter * 100) else max_iter
-    ## format() keeps a count such as 100000 from printing as 1e+05
-    count <- function(n) format(n, scientific = FALSE)
-    not_in <- function(n)
-        paste0("susie_rss() did not converge in ", count(n), if (n == 1) " iteration" else " iterations")
-    for (i in seq_along(tries)) {
-        fit <- susieR::susie_rss(z = z, R = LD, n = d$N, max_iter = tries[i], ...)
-        if (isTRUE(fit$converged))
-            return(fit)
-        if (i < length(tries))
-            message(not_in(tries[i]), "; running it again with up to ", count(tries[i + 1L]))
-    }
-    if (rerun)
-        stop(not_in(tries[2L]), "; please check the allele alignment between z and LD",
+    fit <- susieR::susie_rss(z = z, R = LD, n = d$N, max_iter = max_iter, ...)
+    if (!isTRUE(fit$converged))
+        ## format() keeps a count such as 100000 from printing as 1e+05
+        stop("susie_rss() did not converge in ", format(max_iter, scientific = FALSE),
+             if (max_iter == 1) " iteration" else " iterations",
+             "; give a larger max_iter, and please check the allele alignment between z and LD",
              call. = FALSE)
-    stop(not_in(max_iter), "; give a larger max_iter or rerun = TRUE, ",
-         "and please check the allele alignment between z and LD", call. = FALSE)
+    fit
 }
 
 ##' @rdname as_coloc_finemap

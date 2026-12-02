@@ -20,10 +20,8 @@ you are doing. With \code{beta} and \code{varbeta}, the prior for a quantitative
 trait is multiplied by \code{sdY}; when the dataset has no \code{sdY}, it is
 estimated from \code{varbeta}, \code{MAF} and \code{N}, with a warning. Please give
 \code{sdY} if known. \code{"susie"} takes \code{max_iter}, the most iterations of
-the first fit, 100 by default; \code{rerun}, whether to fit again with 100
-times as many when the first fit has not converged, \code{TRUE} by default;
-and the settings of \code{\link[susieR:susie_rss]{susieR::susie_rss()}} other than those that come
-from the dataset, such as \code{z}, \code{R} and \code{n}.}
+the fit, 10000 by default, and the settings of \code{\link[susieR:susie_rss]{susieR::susie_rss()}}
+other than those that come from the dataset, such as \code{z}, \code{R} and \code{n}.}
 }
 \value{
 A \code{coloc_finemap}, described in \code{\link[=as_coloc_finemap]{as_coloc_finemap()}}.

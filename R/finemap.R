@@ -109,10 +109,8 @@ validate_coloc_finemap <- function(x) {
 ##'     trait is multiplied by `sdY`; when the dataset has no `sdY`, it is
 ##'     estimated from `varbeta`, `MAF` and `N`, with a warning. Please give
 ##'     `sdY` if known. `"susie"` takes `max_iter`, the most iterations of
-##'     the first fit, 100 by default; `rerun`, whether to fit again with 100
-##'     times as many when the first fit has not converged, `TRUE` by default;
-##'     and the settings of [susieR::susie_rss()] other than those that come
-##'     from the dataset, such as `z`, `R` and `n`.
+##'     the fit, 10000 by default, and the settings of [susieR::susie_rss()]
+##'     other than those that come from the dataset, such as `z`, `R` and `n`.
 ##' @return A `coloc_finemap`, described in [as_coloc_finemap()].
 ##' @references Wakefield J (2009). Bayes factors for genome-wide association
 ##'     studies: comparison with P-values. Genetic Epidemiology 33(1),
