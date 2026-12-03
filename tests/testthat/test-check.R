@@ -763,6 +763,28 @@ cases <- list(
              }),
              args = c(wakefield, list(req = "z")),
              error = "dataset 1: z must be a finite number for each snp"),
+    ## z must equal beta / sqrt(varbeta)
+    "z flipped for 50 snps, with beta and varbeta not, is refused" =
+        list(d = local({
+                 d <- D1
+                 d$z <- d$beta / sqrt(d$varbeta)
+                 d$z[1:50] <- -d$z[1:50]
+                 d
+             }),
+             error = "dataset 1: z should equal beta/sqrt(varbeta)"),
+    "z named by snp, with beta and varbeta unnamed, passes" =
+        list(d = local({
+                 d <- D1
+                 d$z <- setNames(d$beta / sqrt(d$varbeta), d$snp)
+                 d
+             })),
+    "wakefield: z that doesn't equal beta/sqrt(varbeta) passes, as Wakefield doesn't read z" =
+        list(d = local({
+                 d <- D1
+                 d$z <- -d$beta / sqrt(d$varbeta)
+                 d
+             }),
+             args = wakefield),
     ## a dataset with one snp, and an LD that covers more
     "one snp and a larger LD pass" =
         list(d = list(snp = "s1", LD = D1$LD[1:4, 1:4])),
@@ -967,13 +989,20 @@ test_that("check_alignment() counts each pair once across blocks of snps", {
 test_that("check_alignment() takes the z-scores from z when the dataset has it", {
     D3 <- coloc_test_data$D3
     proportion <- check_alignment(D3, do_plot = FALSE)
-    with_z <- D3
-    with_z$z <- D3$beta / sqrt(D3$varbeta)
-    expect_equal(check_alignment(with_z, do_plot = FALSE), proportion)
-    ## z flipped for 50 snps, and beta left as it is
-    flipped <- flip_50(with_z, "z")
+    z_only <- D3
+    z_only$z <- D3$beta / sqrt(D3$varbeta)
+    z_only[c("beta", "varbeta")] <- NULL
+    expect_equal(check_alignment(z_only, do_plot = FALSE), proportion)
+    flipped <- flip_50(z_only, "z")
     expect_equal(check_alignment(flipped, do_plot = FALSE), alignment_proportion(flipped))
     expect_lt(check_alignment(flipped, do_plot = FALSE), proportion)
+})
+
+test_that("check_alignment() refuses a dataset whose z doesn't equal beta / sqrt(varbeta)", {
+    d <- coloc_test_data$D3
+    d$z <- d$beta / sqrt(d$varbeta)
+    e <- expect_error(check_alignment(flip_50(d, "z"), do_plot = FALSE))
+    expect_identical(conditionMessage(e), "z should equal beta/sqrt(varbeta)")
 })
 
 test_that("check_alignment() gives a lower proportion with 50 alleles flipped in beta", {

@@ -27,9 +27,8 @@ product of their z-scores by their LD, and returns the proportion of these
 ratios that are positive.
 }
 \details{
-The z-scores are the dataset's \code{z} when it has one, and otherwise
-\code{beta / sqrt(varbeta)}. \code{LD} is matched to the snps by name, and may
-hold more snps than the dataset.
+\code{LD} is matched to the snps by name, and may hold more snps than the
+dataset.
 }
 \examples{
 check_alignment(coloc_test_data$D3)

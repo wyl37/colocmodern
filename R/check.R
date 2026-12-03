@@ -67,7 +67,9 @@
 ##'   column names, in the same order, and cover every snp. For the dataset's
 ##'   snps it must be a correlation matrix, with values from -1 to 1,
 ##'   symmetric, and 1 on the diagonal;
-##' * `z` must be a finite number for each snp.
+##' * `z` must be a finite number for each snp;
+##' * when `z`, `beta` and `varbeta` are all checked, `z` must equal
+##'   `beta / sqrt(varbeta)`.
 ##'
 ##' It also warns, without stopping, when no p-value is below `warn.minp`, as
 ##' the trait may then have no association in the region. A [coloc_dataset()]
@@ -202,6 +204,9 @@ check_dataset <- function(d,
     if (reads("z") &&
         !(is.numeric(d$z) && all(is.finite(d$z))))
         fail("z must be a finite number for each snp")
+    if (reads("z") && reads("beta") && reads("varbeta") &&
+        !isTRUE(all.equal(d$z, d$beta / sqrt(d$varbeta), check.attributes = FALSE)))
+        fail("z should equal beta/sqrt(varbeta)")
 
     ## a warning when no p-value is below warn.minp; a coloc_dataset had it
     ## when it was made. The p-values come from beta and varbeta, or else
@@ -321,9 +326,8 @@ check_dataset <- function(d,
 ##' product of their z-scores by their LD, and returns the proportion of these
 ##' ratios that are positive.
 ##'
-##' The z-scores are the dataset's `z` when it has one, and otherwise
-##' `beta / sqrt(varbeta)`. `LD` is matched to the snps by name, and may
-##' hold more snps than the dataset.
+##' `LD` is matched to the snps by name, and may hold more snps than the
+##' dataset.
 ##'
 ##' @param d a coloc dataset with `LD`, and `z` or both `beta` and `varbeta`
 ##' @param thr the pairs of snps with |LD| above `thr` are counted; a number

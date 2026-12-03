@@ -101,7 +101,9 @@ element whose values are checked must have no missing values, and:
 column names, in the same order, and cover every snp. For the dataset's
 snps it must be a correlation matrix, with values from -1 to 1,
 symmetric, and 1 on the diagonal;
-\item \code{z} must be a finite number for each snp.
+\item \code{z} must be a finite number for each snp;
+\item when \code{z}, \code{beta} and \code{varbeta} are all checked, \code{z} must equal
+\code{beta / sqrt(varbeta)}.
 }
 
 It also warns, without stopping, when no p-value is below \code{warn.minp}, as
