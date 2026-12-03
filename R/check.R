@@ -51,8 +51,10 @@
 ##' these are all the elements that are given. With
 ##' `"wakefield"` or `"susie"`, they are the elements that engine reads, which
 ##' must all be given. So a check for `"wakefield"` leaves `LD` alone, and
-##' checking `LD` takes far longer than checking the rest of a dataset. An
-##' element whose values are checked must have no missing values, and:
+##' checking `LD` takes far longer than checking the rest of a dataset. With
+##' any engine, it also checks `z`, `beta` and `varbeta` when the dataset has
+##' all three, as `z` must then equal `beta / sqrt(varbeta)`. An element whose
+##' values are checked must have no missing values, and:
 ##'
 ##' * `type` must be one value, `"quant"` or `"cc"`;
 ##' * `s` must be one number between 0 and 1;
@@ -68,7 +70,7 @@
 ##'   snps it must be a correlation matrix, with values from -1 to 1,
 ##'   symmetric, and 1 on the diagonal;
 ##' * `z` must be a finite number for each snp;
-##' * when `z`, `beta` and `varbeta` are all checked, `z` must equal
+##' * when `z`, `beta` and `varbeta` are all given, `z` must equal
 ##'   `beta / sqrt(varbeta)`.
 ##'
 ##' It also warns, without stopping, when no p-value is below `warn.minp`, as
@@ -135,6 +137,12 @@ check_dataset <- function(d,
     ## reads and what req names. The engine's entry stops when an element it
     ## needs is absent.
     read <- union(c("snp", req), .engine_reads[[engine]](d, nd, fail))
+    ## z, beta and varbeta must agree whatever the engine reads, so all three
+    ## join `read` when the dataset has them. Their own checks then run before
+    ## the check of z = beta/sqrt(varbeta), so a bad value gets a message that
+    ## names the bad element
+    if (all(c("z", "beta", "varbeta") %in% nd))
+        read <- union(read, c("z", "beta", "varbeta"))
     reads <- function(v) v %in% read
     ## no missing values - make people clean their own data rather than make
     ## assumptions here for datasets I don't know. z has its own rule, below

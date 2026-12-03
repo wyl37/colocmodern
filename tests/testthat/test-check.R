@@ -533,7 +533,7 @@ cases <- list(
              error = "dataset 1: snp has 500 values but z has 499"),
     "wakefield: z's values are not read" =
         list(args = wakefield, d = local({
-                 d <- D1
+                 d <- to_pvalues(D1)
                  d$z <- rep(NA_real_, length(d$snp))
                  d
              })),
@@ -708,6 +708,7 @@ cases <- list(
                  d <- D1
                  d$z <- d$beta / sqrt(d$varbeta)
                  d$beta[1] <- NA
+                 d$varbeta <- NULL
                  d
              })),
     "susie: type is not read" =
@@ -778,13 +779,14 @@ cases <- list(
                  d$z <- setNames(d$beta / sqrt(d$varbeta), d$snp)
                  d
              })),
-    "wakefield: z that doesn't equal beta/sqrt(varbeta) passes, as Wakefield doesn't read z" =
+    "wakefield: z that doesn't equal beta/sqrt(varbeta) is refused" =
         list(d = local({
                  d <- D1
                  d$z <- -d$beta / sqrt(d$varbeta)
                  d
              }),
-             args = wakefield),
+             args = wakefield,
+             error = "dataset 1: z should equal beta/sqrt(varbeta)"),
     ## a dataset with one snp, and an LD that covers more
     "one snp and a larger LD pass" =
         list(d = list(snp = "s1", LD = D1$LD[1:4, 1:4])),
