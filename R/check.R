@@ -353,7 +353,7 @@ check_alignment <- function(d, thr = 0.2, do_plot = TRUE) {
     if (!isTRUE(do_plot) && !isFALSE(do_plot))
         stop("do_plot must be TRUE or FALSE", call. = FALSE)
     check_dataset(d, req = c("LD", if ("z" %in% names(d)) "z" else c("beta", "varbeta")))
-    z <- .susie_z(d)
+    z <- .get_z(d)
     at <- match(d$snp, colnames(d$LD))
     ## LD is read 500 columns at a time, so a large LD isn't copied whole.
     ## Each block of columns j takes rows 1 to max(j), and so holds each pair
