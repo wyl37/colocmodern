@@ -22,8 +22,8 @@
             c("...", .susie_set_by_run))
 }
 
-## The z-scores SuSiE fine-maps from: the dataset's z, or beta / sqrt(varbeta)
-.susie_z <- function(d) {
+## A dataset's z-scores: its z, or else beta / sqrt(varbeta)
+.get_z <- function(d) {
     if ("z" %in% names(d)) d$z else d$beta / sqrt(d$varbeta)
 }
 
@@ -35,15 +35,15 @@ run_susie <- function(d, max_iter = 10000, ...) {
         max_iter < 1 || max_iter != round(max_iter))
         stop("max_iter must be a whole number above 0", call. = FALSE)
     check_dataset(d, engine = "susie")
-    z <- stats::setNames(.susie_z(d), d$snp)
+    z <- stats::setNames(.get_z(d), d$snp)
     LD <- d$LD[d$snp, d$snp, drop = FALSE]
     fit <- susieR::susie_rss(z = z, R = LD, n = d$N, max_iter = max_iter, ...)
     if (!isTRUE(fit$converged))
         ## format() keeps a count such as 100000 from printing as 1e+05
         stop("susie_rss() did not converge in ", format(max_iter, scientific = FALSE),
              if (max_iter == 1) " iteration" else " iterations",
-             "; give a larger max_iter, and please check the allele alignment between z and LD",
-             call. = FALSE)
+             "; give a larger max_iter, and please check the allele alignment between z and LD, ",
+             "for example with check_alignment()", call. = FALSE)
     fit
 }
 

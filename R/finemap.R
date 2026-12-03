@@ -171,7 +171,7 @@ finemap <- function(x, engine = c("wakefield", "susie"), ...) {
         snps <- f$snps
         if ("position" %in% names(x))
             snps$position <- x$position
-        snps$z <- .susie_z(x)
+        snps$z <- .get_z(x)
         return(new_coloc_finemap(f$bf, f$idx, snps, engine, c(args, f$args)))
     }
     w <- do.call(run, c(list(x), args))

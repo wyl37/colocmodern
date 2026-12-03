@@ -9,9 +9,15 @@ S3method(print,coloc_dataset)
 S3method(print,coloc_finemap)
 export(as_coloc_dataset)
 export(as_coloc_finemap)
+export(check_alignment)
 export(check_dataset)
 export(coloc_dataset)
 export(finemap)
+importFrom(graphics,
+  abline,
+  hist,
+  legend
+)
 importFrom(stats,
   coef,
   lm,

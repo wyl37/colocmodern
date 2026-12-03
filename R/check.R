@@ -51,8 +51,10 @@
 ##' these are all the elements that are given. With
 ##' `"wakefield"` or `"susie"`, they are the elements that engine reads, which
 ##' must all be given. So a check for `"wakefield"` leaves `LD` alone, and
-##' checking `LD` takes far longer than checking the rest of a dataset. An
-##' element whose values are checked must have no missing values, and:
+##' checking `LD` takes far longer than checking the rest of a dataset. With
+##' any engine, it also checks `z`, `beta` and `varbeta` when the dataset has
+##' all three, as `z` must then equal `beta / sqrt(varbeta)`. An element whose
+##' values are checked must have no missing values, and:
 ##'
 ##' * `type` must be one value, `"quant"` or `"cc"`;
 ##' * `s` must be one number between 0 and 1;
@@ -67,7 +69,9 @@
 ##'   column names, in the same order, and cover every snp. For the dataset's
 ##'   snps it must be a correlation matrix, with values from -1 to 1,
 ##'   symmetric, and 1 on the diagonal;
-##' * `z` must be a finite number for each snp.
+##' * `z` must be a finite number for each snp;
+##' * when `z`, `beta` and `varbeta` are all given, `z` must equal
+##'   `beta / sqrt(varbeta)`.
 ##'
 ##' It also warns, without stopping, when no p-value is below `warn.minp`, as
 ##' the trait may then have no association in the region. A [coloc_dataset()]
@@ -133,6 +137,12 @@ check_dataset <- function(d,
     ## reads and what req names. The engine's entry stops when an element it
     ## needs is absent.
     read <- union(c("snp", req), .engine_reads[[engine]](d, nd, fail))
+    ## z, beta and varbeta must agree whatever the engine reads, so all three
+    ## join `read` when the dataset has them. Their own checks then run before
+    ## the check of z = beta/sqrt(varbeta), so a bad value gets a message that
+    ## names the bad element
+    if (all(c("z", "beta", "varbeta") %in% nd))
+        read <- union(read, c("z", "beta", "varbeta"))
     reads <- function(v) v %in% read
     ## no missing values - make people clean their own data rather than make
     ## assumptions here for datasets I don't know. z has its own rule, below
@@ -202,6 +212,9 @@ check_dataset <- function(d,
     if (reads("z") &&
         !(is.numeric(d$z) && all(is.finite(d$z))))
         fail("z must be a finite number for each snp")
+    if (reads("z") && reads("beta") && reads("varbeta") &&
+        !isTRUE(all.equal(d$z, d$beta / sqrt(d$varbeta), check.attributes = FALSE)))
+        fail("z should equal beta/sqrt(varbeta)")
 
     ## a warning when no p-value is below warn.minp; a coloc_dataset had it
     ## when it was made. The p-values come from beta and varbeta, or else
@@ -310,4 +323,66 @@ check_dataset <- function(d,
             else if (is.object(x) || !is.atomic(x)) class(x)[1]
             else paste(mode(x), if (is.matrix(x)) "matrix" else "vector")
     paste(if (grepl("^[aeiou]", what)) "an" else "a", what)
+}
+
+##' Check the allele alignment between a dataset's z-scores and LD
+##'
+##' When the z-scores and the LD of a dataset use the same allele for each
+##' snp, two snps in strong positive LD tend to have z-scores of the same
+##' sign, and two snps in strong negative LD z-scores of opposite signs. For
+##' each pair of snps with |LD| above `thr`, `check_alignment()` divides the
+##' product of their z-scores by their LD, and returns the proportion of these
+##' ratios that are positive.
+##'
+##' `LD` is matched to the snps by name, and may hold more snps than the
+##' dataset.
+##'
+##' @param d a coloc dataset with `LD`, and `z` or both `beta` and `varbeta`
+##' @param thr the pairs of snps with |LD| above `thr` are counted; a number
+##'     from 0 to below 1
+##' @param do_plot if `TRUE`, the default, draw a histogram of the ratios
+##' @return the proportion of the pairs whose ratio is positive, a number
+##'     from 0 to 1
+##' @author Chris Wallace
+##' @importFrom graphics hist legend abline
+##' @export
+##' @examples
+##' check_alignment(coloc_test_data$D3)
+##'
+##' ## the same dataset with the alleles of 50 snps flipped in beta
+##' d <- coloc_test_data$D3
+##' set.seed(1)
+##' flip <- sample(length(d$snp), 50)
+##' d$beta[flip] <- -d$beta[flip]
+##' check_alignment(d)
+check_alignment <- function(d, thr = 0.2, do_plot = TRUE) {
+    if (!is.numeric(thr) || length(thr) != 1L || is.na(thr) || thr < 0 || thr >= 1)
+        stop("thr must be one number from 0 to below 1", call. = FALSE)
+    if (!isTRUE(do_plot) && !isFALSE(do_plot))
+        stop("do_plot must be TRUE or FALSE", call. = FALSE)
+    check_dataset(d, req = c("LD", if ("z" %in% names(d)) "z" else c("beta", "varbeta")))
+    z <- .get_z(d)
+    at <- match(d$snp, colnames(d$LD))
+    ## LD is read 500 columns at a time, so a large LD isn't copied whole.
+    ## Each block of columns j takes rows 1 to max(j), and so holds each pair
+    ## i < j once.
+    chunks <- split(seq_along(at), ceiling(seq_along(at) / 500))
+    ratio <- vector("list", length(chunks))
+    for (k in seq_along(chunks)) {
+        j <- chunks[[k]]
+        i <- seq_len(max(j))
+        R <- d$LD[at[i], at[j], drop = FALSE]
+        ratio[[k]] <- (outer(z[i], z[j]) / R)[outer(i, j, "<") & abs(R) > thr]
+    }
+    ratio <- unlist(ratio)
+    if (!length(ratio))
+        stop("no pair of snps has |LD| above thr = ", thr, "; give a smaller thr", call. = FALSE)
+    proportion <- mean(ratio > 0)
+    if (do_plot) {
+        hist(ratio, xlab = "ratio of product of Z scores to LD", main = "alignment check plot",
+             sub = "expect most values to be positive; symmetry is a warning sign")
+        legend("topright", legend = paste0("% positive = ", 100 * round(proportion, 3)))
+        abline(v = 0, col = "red")
+    }
+    proportion
 }
