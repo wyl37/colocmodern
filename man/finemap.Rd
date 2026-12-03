@@ -4,12 +4,12 @@
 \alias{finemap}
 \title{Fine-map one trait}
 \usage{
-finemap(x, engine = "wakefield", ...)
+finemap(x, engine = c("wakefield", "susie"), ...)
 }
 \arguments{
 \item{x}{a dataset made with \code{\link[=coloc_dataset]{coloc_dataset()}} or \code{\link[=as_coloc_dataset]{as_coloc_dataset()}}}
 
-\item{engine}{the fine-mapping method, \code{"wakefield"}}
+\item{engine}{the fine-mapping method, \code{"wakefield"} or \code{"susie"}}
 
 \item{...}{the engine's settings, each by name. \code{"wakefield"} takes
 \code{effect_priors}, the prior standard deviation of a causal snp's
@@ -19,13 +19,12 @@ is \code{c(quant = 0.15, cc = 0.2)}. Do not change it unless you know what
 you are doing. With \code{beta} and \code{varbeta}, the prior for a quantitative
 trait is multiplied by \code{sdY}; when the dataset has no \code{sdY}, it is
 estimated from \code{varbeta}, \code{MAF} and \code{N}, with a warning. Please give
-\code{sdY} if known.}
+\code{sdY} if known. \code{"susie"} takes \code{max_iter}, the most iterations of
+the fit, 10000 by default, and the settings of \code{\link[susieR:susie_rss]{susieR::susie_rss()}}
+other than those that come from the dataset, such as \code{z}, \code{R} and \code{n}.}
 }
 \value{
-A \code{coloc_finemap}, described in \code{\link[=as_coloc_finemap]{as_coloc_finemap()}}. With
-\code{engine = "wakefield"}, \code{bf} has one row and \code{idx} is 1. \code{snps} holds
-\code{snp}, \code{position} when the dataset has it, and \code{z}, the z-score of each
-snp. \code{args} holds \code{effect_priors} as given, or the default.
+A \code{coloc_finemap}, described in \code{\link[=as_coloc_finemap]{as_coloc_finemap()}}.
 }
 \description{
 \code{finemap()} gives, for each snp in one trait's dataset, the natural log
@@ -40,15 +39,32 @@ log ABF = (log(1 - r) + r z^2) / 2
 
 where r = W / (W + V), W is the prior effect variance, V is the
 variance of the estimated effect, and z is its z-score.
+
+With \code{engine = "susie"}, SuSiE fine-maps the trait allowing more than one
+causal snp, and each credible set it finds holds one causal snp. It needs
+\code{LD} and \code{N}, and \code{z} or both \code{beta} and \code{varbeta}, and the susieR package.
 }
 \examples{
-f <- finemap(as_coloc_dataset(coloc_test_data$D1))
+f <- finemap(as_coloc_dataset(coloc_test_data$D1), engine = "wakefield")
 f
+if (requireNamespace("susieR", quietly = TRUE)) {
+    f <- finemap(as_coloc_dataset(coloc_test_data$D3), engine = "susie")
+    f
+}
 }
 \references{
 Wakefield J (2009). Bayes factors for genome-wide association
 studies: comparison with P-values. Genetic Epidemiology 33(1),
 79-86. \doi{10.1002/gepi.20359}
+
+Wang G, Sarkar A, Carbonetto P, Stephens M (2020). A simple new approach
+to variable selection in regression, with application to genetic fine
+mapping. Journal of the Royal Statistical Society Series B 82(5),
+1273-1300. \doi{10.1111/rssb.12388}
+
+Zou Y, Carbonetto P, Wang G, Stephens M (2022). Fine-mapping from
+summary data with the "Sum of Single Effects" model. PLOS Genetics
+18(7), e1010299. \doi{10.1371/journal.pgen.1010299}
 }
 \seealso{
 \code{\link[=check_dataset]{check_dataset()}} for what a dataset holds, and
