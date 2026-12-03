@@ -27,26 +27,6 @@ product of their z-scores by their LD, and returns the proportion of these
 ratios that are positive.
 }
 \details{
-We expect most ratios to be positive when the alleles match. If a snp's
-z-score uses the other allele from its LD, the sign of that z-score is
-reversed, and so is the sign of every ratio that involves that snp.
-SuSiE can still fit such data without an error or warning. On
-\code{coloc_test_data$D3}, we flipped 5 random alleles, 8 times over.
-\code{\link[=finemap]{finemap()}} with \code{engine = "susie"} then found 4 to 8 credible sets in
-place of 2.
-
-The proportion depends on how strong the association is as well as on
-the alleles, so no cut-off on it tells matching alleles from flipped
-ones. D3, with a strong association and matching alleles, gives 0.9967.
-With no association, the proportion can be much lower. Using the LD of
-D3, we drew 200 sets of z-scores for a region with no causal snp and
-with matching alleles. Their median proportion was 0.61, and 184 of the
-200 lay between 0.50 and 0.92. D3 with 50 of its 500 alleles
-flipped, as in the example, gives 0.82. With a strong association most
-ratios are positive, so flipped alleles lower the proportion. Read the
-histogram as well. A histogram close to symmetric about 0 is a warning
-sign.
-
 The z-scores are the dataset's \code{z} when it has one, and otherwise
 \code{beta / sqrt(varbeta)}. \code{LD} is matched to the snps by name, and may
 hold more snps than the dataset.
