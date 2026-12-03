@@ -358,12 +358,13 @@ check_alignment <- function(d, thr = 0.2, do_plot = TRUE) {
     ## LD is read 500 columns at a time, so a large LD isn't copied whole.
     ## Each block of columns j takes rows 1 to max(j), and so holds each pair
     ## i < j once.
-    ratio <- list()
-    for (j in split(seq_along(at), ceiling(seq_along(at) / 500))) {
+    chunks <- split(seq_along(at), ceiling(seq_along(at) / 500))
+    ratio <- vector("list", length(chunks))
+    for (k in seq_along(chunks)) {
+        j <- chunks[[k]]
         i <- seq_len(max(j))
         R <- d$LD[at[i], at[j], drop = FALSE]
-        pair <- outer(i, j, "<") & abs(R) > thr
-        ratio[[length(ratio) + 1L]] <- (outer(z[i], z[j]) / R)[pair]
+        ratio[[k]] <- (outer(z[i], z[j]) / R)[outer(i, j, "<") & abs(R) > thr]
     }
     ratio <- unlist(ratio)
     if (!length(ratio))
