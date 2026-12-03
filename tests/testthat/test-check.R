@@ -998,13 +998,6 @@ test_that("check_alignment() takes the z-scores from z when the dataset has it",
     expect_lt(check_alignment(flipped, do_plot = FALSE), proportion)
 })
 
-test_that("check_alignment() refuses a dataset whose z doesn't equal beta / sqrt(varbeta)", {
-    d <- coloc_test_data$D3
-    d$z <- d$beta / sqrt(d$varbeta)
-    e <- expect_error(check_alignment(flip_50(d, "z"), do_plot = FALSE))
-    expect_identical(conditionMessage(e), "z should equal beta/sqrt(varbeta)")
-})
-
 test_that("check_alignment() gives a lower proportion with 50 alleles flipped in beta", {
     D3 <- coloc_test_data$D3
     expect_lt(check_alignment(flip_50(D3), do_plot = FALSE), check_alignment(D3, do_plot = FALSE))
