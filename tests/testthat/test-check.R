@@ -533,7 +533,7 @@ cases <- list(
              error = "dataset 1: snp has 500 values but z has 499"),
     "wakefield: z's values are not read" =
         list(args = wakefield, d = local({
-                 d <- D1
+                 d <- to_pvalues(D1)
                  d$z <- rep(NA_real_, length(d$snp))
                  d
              })),
@@ -708,6 +708,7 @@ cases <- list(
                  d <- D1
                  d$z <- d$beta / sqrt(d$varbeta)
                  d$beta[1] <- NA
+                 d$varbeta <- NULL
                  d
              })),
     "susie: type is not read" =
@@ -763,6 +764,29 @@ cases <- list(
              }),
              args = c(wakefield, list(req = "z")),
              error = "dataset 1: z must be a finite number for each snp"),
+    ## z must equal beta / sqrt(varbeta)
+    "z flipped for 50 snps, with beta and varbeta not, is refused" =
+        list(d = local({
+                 d <- D1
+                 d$z <- d$beta / sqrt(d$varbeta)
+                 d$z[1:50] <- -d$z[1:50]
+                 d
+             }),
+             error = "dataset 1: z should equal beta/sqrt(varbeta)"),
+    "z named by snp, with beta and varbeta unnamed, passes" =
+        list(d = local({
+                 d <- D1
+                 d$z <- setNames(d$beta / sqrt(d$varbeta), d$snp)
+                 d
+             })),
+    "wakefield: z that doesn't equal beta/sqrt(varbeta) is refused" =
+        list(d = local({
+                 d <- D1
+                 d$z <- -d$beta / sqrt(d$varbeta)
+                 d
+             }),
+             args = wakefield,
+             error = "dataset 1: z should equal beta/sqrt(varbeta)"),
     ## a dataset with one snp, and an LD that covers more
     "one snp and a larger LD pass" =
         list(d = list(snp = "s1", LD = D1$LD[1:4, 1:4])),
@@ -904,4 +928,126 @@ test_that("a check for Wakefield doesn't test LD's values, and one for SuSiE doe
     expect_null(check_dataset(D, engine = "wakefield"))
     expect_error(check_dataset(D, engine = "susie"), "LD must be a correlation matrix", fixed = TRUE)
     expect_error(check_dataset(D), "LD must be a correlation matrix", fixed = TRUE)
+})
+
+## The proportion of the pairs of snps i < j with |LD| above thr whose z-scores
+## agree in sign with their LD, counted on the whole LD at once
+alignment_proportion <- function(d, thr = 0.2) {
+    z <- if ("z" %in% names(d)) d$z else d$beta / sqrt(d$varbeta)
+    ld <- d$LD[d$snp, d$snp]
+    pair <- upper.tri(ld) & abs(ld) > thr
+    mean((outer(z, z) * ld)[pair] > 0)
+}
+
+## D3 with the alleles of 50 snps flipped in x, "beta" or "z"
+flip_50 <- function(d, x = "beta") {
+    set.seed(1)
+    flip <- sample(length(d$snp), 50)
+    d[[x]][flip] <- -d[[x]][flip]
+    d
+}
+
+test_that("check_alignment() gives the proportion of pairs of snps, each counted once, whose z-scores agree with LD", {
+    for (d in coloc_test_data[c("D1", "D2", "D3", "D4")])
+        expect_equal(check_alignment(d, do_plot = FALSE), alignment_proportion(d))
+    expect_equal(check_alignment(D1, thr = 0.5, do_plot = FALSE), alignment_proportion(D1, 0.5))
+    expect_visible(check_alignment(D1, do_plot = FALSE))
+})
+
+test_that("check_alignment() matches LD to the snps by name", {
+    D3 <- coloc_test_data$D3
+    proportion <- check_alignment(D3, do_plot = FALSE)
+    set.seed(2)
+    shuffled <- D3
+    o <- sample(500)
+    shuffled$LD <- D3$LD[o, o]
+    expect_equal(check_alignment(shuffled, do_plot = FALSE), proportion)
+    ## 10 more snps in LD than in the dataset
+    wider <- D3
+    extra <- paste0("extra", 1:10)
+    wider$LD <- rbind(cbind(D3$LD, matrix(0, 500, 10)), cbind(matrix(0, 10, 500), diag(10)))
+    dimnames(wider$LD) <- list(c(D3$snp, extra), c(D3$snp, extra))
+    expect_equal(check_alignment(wider, do_plot = FALSE), proportion)
+})
+
+test_that("check_alignment() counts each pair once across blocks of snps", {
+    ## 1,200 snps span three blocks of 500 columns, the last of 200. LD
+    ## fades with distance, and some snps are flipped in both z and LD, so
+    ## some LD is negative
+    set.seed(3)
+    p <- 1200
+    snp <- paste0("s", seq_len(p))
+    s <- sample(c(-1, 1), p, replace = TRUE)
+    LD <- outer(seq_len(p), seq_len(p), function(i, j) 0.9^abs(i - j)) * outer(s, s)
+    dimnames(LD) <- list(snp, snp)
+    d <- list(snp = snp, z = 8 * LD[, 600] + rnorm(p), LD = LD)
+    proportion <- check_alignment(d, do_plot = FALSE)
+    expect_equal(proportion, alignment_proportion(d))
+    o <- sample(p)
+    d$LD <- LD[o, o]
+    expect_equal(check_alignment(d, do_plot = FALSE), proportion)
+})
+
+test_that("check_alignment() takes the z-scores from z when the dataset has it", {
+    D3 <- coloc_test_data$D3
+    proportion <- check_alignment(D3, do_plot = FALSE)
+    z_only <- D3
+    z_only$z <- D3$beta / sqrt(D3$varbeta)
+    z_only[c("beta", "varbeta")] <- NULL
+    expect_equal(check_alignment(z_only, do_plot = FALSE), proportion)
+    flipped <- flip_50(z_only, "z")
+    expect_equal(check_alignment(flipped, do_plot = FALSE), alignment_proportion(flipped))
+    expect_lt(check_alignment(flipped, do_plot = FALSE), proportion)
+})
+
+test_that("check_alignment() gives a lower proportion with 50 alleles flipped in beta", {
+    D3 <- coloc_test_data$D3
+    expect_lt(check_alignment(flip_50(D3), do_plot = FALSE), check_alignment(D3, do_plot = FALSE))
+})
+
+test_that("check_alignment() needs LD, and z or beta and varbeta, but not N or type", {
+    D3 <- coloc_test_data$D3
+    proportion <- check_alignment(D3, do_plot = FALSE)
+    for (drop in list("N", "type", c("N", "type", "sdY", "MAF", "position"))) {
+        d <- D3
+        d[drop] <- NULL
+        expect_equal(check_alignment(d, do_plot = FALSE), proportion)
+    }
+    refused <- list(list("LD", "missing required element(s) LD"),
+                    list("varbeta", "missing required element(s) varbeta"),
+                    list(c("beta", "varbeta"), "missing required element(s) beta, varbeta"))
+    for (r in refused) {
+        d <- D3
+        d[r[[1]]] <- NULL
+        e <- expect_error(check_alignment(d, do_plot = FALSE))
+        expect_identical(conditionMessage(e), r[[2]])
+    }
+})
+
+test_that("check_alignment() refuses a bad thr or do_plot before it checks the dataset", {
+    for (bad in list(-0.1, 1, NA, NA_real_, "a", c(0.2, 0.5), numeric(0))) {
+        e <- expect_error(check_alignment(list(), thr = bad))
+        expect_identical(conditionMessage(e), "thr must be one number from 0 to below 1")
+        expect_null(conditionCall(e))
+    }
+    for (bad in list(NA, "yes", 1, c(TRUE, FALSE))) {
+        e <- expect_error(check_alignment(list(), do_plot = bad))
+        expect_identical(conditionMessage(e), "do_plot must be TRUE or FALSE")
+        expect_null(conditionCall(e))
+    }
+    expect_equal(check_alignment(D1, thr = 0, do_plot = FALSE), alignment_proportion(D1, 0))
+})
+
+test_that("check_alignment() stops when no pair of snps has |LD| above thr", {
+    e <- expect_error(check_alignment(coloc_test_data$D3, thr = 0.9999, do_plot = FALSE))
+    expect_identical(conditionMessage(e), "no pair of snps has |LD| above thr = 0.9999; give a smaller thr")
+    expect_null(conditionCall(e))
+})
+
+test_that("with do_plot = TRUE, check_alignment() gives no warning and the same proportion", {
+    D3 <- coloc_test_data$D3
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    expect_no_warning(proportion <- check_alignment(D3))
+    expect_equal(proportion, alignment_proportion(D3))
 })
