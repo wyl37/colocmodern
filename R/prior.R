@@ -6,13 +6,6 @@
 ## checked again by coloc(), as a prior edited with $<- keeps its class.
 ## ---------------------------------------------------------------------------
 
-new_coloc_prior <- function(p1, p2, p12, weights1, weights2, p12_default = FALSE) {
-    x <- structure(list(p1 = p1, p2 = p2, p12 = p12,
-                        weights1 = weights1, weights2 = weights2),
-                   class = "coloc_prior")
-    validate_coloc_prior(x, p12_default)
-}
-
 ## p12_default is TRUE when the user gave no p12, so a p12 refused by its
 ## bounds is called the default, which the user may not know they used
 validate_coloc_prior <- function(x, p12_default = FALSE) {
@@ -21,7 +14,16 @@ validate_coloc_prior <- function(x, p12_default = FALSE) {
         fail("prior must be a list; it is ", .what_is(unclass(x)))
     ## a misspelt element, such as weight1 set with $<-, would otherwise be
     ## ignored
-    .known_names(x, "prior", c("p1", "p2", "p12", "weights1", "weights2"), fail)
+    nm <- names(x)
+    if (is.null(nm))
+        nm <- character(length(x))
+    extra <- nm[!nm %in% c("p1", "p2", "p12", "weights1", "weights2")]
+    if (length(extra)) {
+        extra[extra == ""] <- "(unnamed)"
+        fail("prior has ", if (length(extra) == 1L) "an element" else "elements",
+             " it doesn't take: ", paste(extra, collapse = ", "),
+             "; a prior holds p1, p2, p12, weights1 and weights2")
+    }
     ## an absent p1, p2 or p12 reads as NULL, of length 0, which the scalar
     ## check below would refuse as if it were a vector
     for (nm in c("p1", "p2", "p12"))
@@ -62,21 +64,6 @@ validate_coloc_prior <- function(x, p12_default = FALSE) {
     x
 }
 
-## Stops when x has an element whose name is not in known. what names the
-## object in the message.
-.known_names <- function(x, what, known, fail) {
-    nm <- names(x)
-    if (is.null(nm))
-        nm <- character(length(x))
-    extra <- nm[!nm %in% known]
-    if (!length(extra))
-        return(invisible(NULL))
-    extra[extra == ""] <- "(unnamed)"
-    fail(what, " has ", if (length(extra) == 1L) "an element" else "elements",
-         " it doesn't take: ", paste(extra, collapse = ", "), "; a ", what, " holds ",
-         paste(known[-length(known)], collapse = ", "), " and ", known[length(known)])
-}
-
 ## A value for a message, with a string or factor in quotes, so "0.01"
 ## doesn't read as the number
 .shown <- function(v) if (is.character(v) || is.factor(v)) paste0('"', v, '"') else v
@@ -113,7 +100,10 @@ validate_coloc_prior <- function(x, p12_default = FALSE) {
 ##' coloc_prior(weights1 = c(1, 1, 10, 1, 1))
 coloc_prior <- function(p1 = 1e-4, p2 = 1e-4, p12 = 5e-6,
                         weights1 = NULL, weights2 = NULL) {
-    prior <- new_coloc_prior(p1, p2, p12, weights1, weights2, p12_default = missing(p12))
+    prior <- validate_coloc_prior(
+        structure(list(p1 = p1, p2 = p2, p12 = p12, weights1 = weights1, weights2 = weights2),
+                  class = "coloc_prior"),
+        p12_default = missing(p12))
     ## advice when weights are given for both traits
     if (!is.null(weights1) && !is.null(weights2))
         warning("Prior weights specified for both traits.\n",
