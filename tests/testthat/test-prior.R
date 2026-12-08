@@ -1,4 +1,4 @@
-## coloc_prior() and coloc_control(), the checks behind them, and adjust_prior()
+## coloc_prior(), the checks behind it, and adjust_prior()
 
 test_that("coloc_prior() holds the defaults", {
     p <- coloc_prior()
@@ -104,14 +104,10 @@ test_that("validate_coloc_prior() refuses an element it doesn't know", {
     expect_silent(validate_coloc_prior(unclass(coloc_prior())))
 })
 
-test_that("a refused prior or control shows no call", {
+test_that("a refused prior shows no call", {
     e <- expect_error(coloc_prior(p1 = 0))
     expect_null(conditionCall(e))
     e <- expect_error(validate_coloc_prior(1e-4))
-    expect_null(conditionCall(e))
-    e <- expect_error(coloc_control(overlap.min = 0))
-    expect_null(conditionCall(e))
-    e <- expect_error(validate_coloc_control(1))
     expect_null(conditionCall(e))
 })
 
@@ -139,64 +135,6 @@ test_that("weights for both traits warn", {
                    "Prior weights specified for both traits.\n  The two weight vectors should be derived from independent sources of\n  information, i.e. not computed using the same method.",
                    fixed = TRUE)
     expect_silent(coloc_prior(weights1 = c(1, 2)))
-})
-
-test_that("coloc_control() holds the defaults", {
-    ctl <- coloc_control()
-    expect_s3_class(ctl, "coloc_control")
-    expect_equal(ctl$overlap.min, 0.5)
-    expect_true(ctl$trim_by_posterior)
-})
-
-test_that("coloc_control() takes overlap.min in (0, 1]", {
-    expect_equal(coloc_control(overlap.min = 1)$overlap.min, 1)
-    expect_error(coloc_control(overlap.min = 0),
-                 "overlap.min must be a single number above 0 and at most 1", fixed = TRUE)
-    expect_error(coloc_control(overlap.min = 1.5),
-                 "overlap.min must be a single number above 0 and at most 1", fixed = TRUE)
-    expect_error(coloc_control(overlap.min = NA_real_),
-                 "overlap.min must be a single number above 0 and at most 1", fixed = TRUE)
-    expect_error(coloc_control(overlap.min = c(0.5, 0.6)),
-                 "overlap.min must be a single number above 0 and at most 1", fixed = TRUE)
-    expect_error(coloc_control(overlap.min = "0.5"),
-                 "overlap.min must be a single number above 0 and at most 1", fixed = TRUE)
-})
-
-test_that("coloc_control() takes TRUE or FALSE for trim_by_posterior", {
-    expect_false(coloc_control(trim_by_posterior = FALSE)$trim_by_posterior)
-    expect_error(coloc_control(trim_by_posterior = NA),
-                 "trim_by_posterior must be TRUE or FALSE", fixed = TRUE)
-    expect_error(coloc_control(trim_by_posterior = "yes"),
-                 "trim_by_posterior must be TRUE or FALSE", fixed = TRUE)
-})
-
-test_that("validate_coloc_control() takes a coloc_control, or a plain list with its two names", {
-    expect_identical(validate_coloc_control(coloc_control()), coloc_control())
-    expect_silent(validate_coloc_control(list(overlap.min = 0.1, trim_by_posterior = FALSE)))
-})
-
-test_that("validate_coloc_control() refuses what coloc_control() refuses, and a control edited after it was made", {
-    expect_error(validate_coloc_control(0.5), "control must be a list; it is a numeric vector",
-                 fixed = TRUE)
-    ## overlap_min for overlap.min, which would otherwise leave the default in place
-    edited <- coloc_control()
-    edited$overlap_min <- 0.1
-    expect_error(validate_coloc_control(edited),
-                 "control has an element it doesn't take: overlap_min; a control holds overlap.min and trim_by_posterior",
-                 fixed = TRUE)
-    edited <- coloc_control()
-    edited$overlap.min <- 2
-    expect_error(validate_coloc_control(edited),
-                 "overlap.min must be a single number above 0 and at most 1", fixed = TRUE)
-    edited <- coloc_control()
-    edited$trim_by_posterior <- NA
-    expect_error(validate_coloc_control(edited), "trim_by_posterior must be TRUE or FALSE",
-                 fixed = TRUE)
-    ## an element removed with $<- NULL reads as missing
-    edited <- coloc_control()
-    edited$trim_by_posterior <- NULL
-    expect_error(validate_coloc_control(edited), "trim_by_posterior must be TRUE or FALSE",
-                 fixed = TRUE)
 })
 
 test_that("adjust_prior() leaves a prior that has room for no causal variant", {

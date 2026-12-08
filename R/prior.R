@@ -1,5 +1,5 @@
 ## ---------------------------------------------------------------------------
-## The prior and control objects.
+## The prior object.
 ##
 ## coloc_prior() holds p1, p2, p12 and any prior weights, and is the one place
 ## their defaults are written. A prior is checked when it is made, and will be
@@ -120,46 +120,6 @@ coloc_prior <- function(p1 = 1e-4, p2 = 1e-4, p12 = 5e-6,
                 "  The two weight vectors should be derived from independent sources of\n",
                 "  information, i.e. not computed using the same method.")
     prior
-}
-
-##' Control parameters for a colocalisation analysis
-##'
-##' @param overlap.min the smallest proportion of each signal's posterior that
-##'   must fall on the SNPs both traits share for the pair to be compared
-##' @param trim_by_posterior whether to leave out of the comparison a pair of
-##'   signals in which either signal has less than `overlap.min` of its
-##'   posterior on the shared SNPs
-##' @return an object of class coloc_control
-##' @export
-##' @examples
-##' coloc_control()
-##' ## compare pairs of signals even when only 10% of a signal's posterior
-##' ## falls on SNPs the other trait has
-##' coloc_control(overlap.min = 0.1)
-coloc_control <- function(overlap.min = 0.5, trim_by_posterior = TRUE) {
-    validate_coloc_control(
-        structure(list(overlap.min = overlap.min, trim_by_posterior = trim_by_posterior),
-                  class = "coloc_control")
-    )
-}
-
-## Stops with a message for the first rule x breaks, and otherwise returns x.
-## A control edited with $<- keeps its class, so coloc() will check it again.
-validate_coloc_control <- function(x) {
-    fail <- function(...) stop(..., call. = FALSE)
-    if (!is.list(x))
-        fail("control must be a list; it is ", .what_is(unclass(x)))
-    .known_names(x, "control", c("overlap.min", "trim_by_posterior"), fail)
-    ## is.na() before the comparisons, so an NA gets this message rather than
-    ## R's "missing value where TRUE/FALSE needed". A missing element reads as
-    ## NULL and gets the same message.
-    v <- x[["overlap.min"]]
-    if (!is.numeric(v) || length(v) != 1 || is.na(v) || v <= 0 || v > 1)
-        fail("overlap.min must be a single number above 0 and at most 1")
-    v <- x[["trim_by_posterior"]]
-    if (!is.logical(v) || length(v) != 1 || is.na(v))
-        fail("trim_by_posterior must be TRUE or FALSE")
-    x
 }
 
 ## The cap on a prior in a large region. With nsnps snps,
