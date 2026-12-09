@@ -2,13 +2,26 @@
 ## The prior object.
 ##
 ## coloc_prior() holds p1, p2, p12 and any prior weights, and is the one place
-## their defaults are written. A prior is checked when it is made.
+## their defaults are written. A prior is checked when it is made, and again
+## by coloc(), as a prior edited with $<- keeps its class.
 ## ---------------------------------------------------------------------------
 
 ## p12_default is TRUE when the user gave no p12, so a p12 refused by its
 ## bounds is called the default, which the user may not know they used
 validate_coloc_prior <- function(x, p12_default = FALSE) {
     fail <- function(...) stop(..., call. = FALSE)
+    ## a misspelt element, such as weight1 set with $<-, would otherwise be
+    ## ignored
+    nm <- names(x)
+    extra <- nm[!nm %in% c("p1", "p2", "p12", "weights1", "weights2")]
+    if (length(extra)) {
+        ## an element set with [[<- by position, such as prior[[6]], has the
+        ## name ""
+        extra[extra == ""] <- "(unnamed)"
+        fail("prior has ", if (length(extra) == 1L) "an element" else "elements",
+             " it doesn't take: ", paste(extra, collapse = ", "),
+             "; a prior holds p1, p2, p12, weights1 and weights2")
+    }
     ## a NULL p1, p2 or p12 has length 0, which the scalar check below would
     ## refuse as if it were a vector
     for (nm in c("p1", "p2", "p12"))

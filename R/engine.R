@@ -56,9 +56,9 @@ logdiff <- function(x,y) {
 combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
                         quiet = FALSE) {
     Q <- length(l1)
-    ## not checked here, as the lengths always match. coloc() will line up
-    ## each trait's weights with its snps, and .coloc_engine() passes l1, l2
-    ## and the weights cut to the same shared snps
+    ## not checked here, as the lengths always match. coloc() lines up each
+    ## trait's weights with its snps, and .coloc_engine() passes l1, l2 and
+    ## the weights cut to the same shared snps
     ## stopifnot(length(l2) == Q,
     ##           is.null(weights1) || length(weights1) == Q,
     ##           is.null(weights2) || length(weights2) == Q)
@@ -93,10 +93,10 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
 ## It sees only the matrices, so each trait's log Bayes factors can come from
 ## a different engine. It checks the class of each input, that each trait has a
 ## signal, that no log Bayes factor is too large, and that the two traits share
-## a snp. coloc() will be its only caller and will check the values of the other
-## inputs, and that each weight vector has one weight for each snp of its trait,
-## in the order of the matrix's columns other than null. idx1 and idx2 are row
-## numbers, which coloc() will map to $idx.
+## a snp. coloc() is its only caller and checks the values of the other inputs,
+## and that each weight vector has one weight for each snp of its trait, in the
+## order of the matrix's columns other than null. idx1 and idx2 are row numbers,
+## which coloc() maps to $idx.
 ## ---------------------------------------------------------------------------
 
 .coloc_engine <- function(bf1, bf2, prior, overlap.min, trim_by_posterior, engines) {
