@@ -2,30 +2,15 @@
 ## The prior object.
 ##
 ## coloc_prior() holds p1, p2, p12 and any prior weights, and is the one place
-## their defaults are written. A prior is checked when it is made, and will be
-## checked again by coloc(), as a prior edited with $<- keeps its class.
+## their defaults are written. A prior is checked when it is made.
 ## ---------------------------------------------------------------------------
 
 ## p12_default is TRUE when the user gave no p12, so a p12 refused by its
 ## bounds is called the default, which the user may not know they used
 validate_coloc_prior <- function(x, p12_default = FALSE) {
     fail <- function(...) stop(..., call. = FALSE)
-    if (!is.list(x))
-        fail("prior must be a list; it is ", .what_is(unclass(x)))
-    ## a misspelt element, such as weight1 set with $<-, would otherwise be
-    ## ignored
-    nm <- names(x)
-    if (is.null(nm))
-        nm <- character(length(x))
-    extra <- nm[!nm %in% c("p1", "p2", "p12", "weights1", "weights2")]
-    if (length(extra)) {
-        extra[extra == ""] <- "(unnamed)"
-        fail("prior has ", if (length(extra) == 1L) "an element" else "elements",
-             " it doesn't take: ", paste(extra, collapse = ", "),
-             "; a prior holds p1, p2, p12, weights1 and weights2")
-    }
-    ## an absent p1, p2 or p12 reads as NULL, of length 0, which the scalar
-    ## check below would refuse as if it were a vector
+    ## a NULL p1, p2 or p12 has length 0, which the scalar check below would
+    ## refuse as if it were a vector
     for (nm in c("p1", "p2", "p12"))
         if (is.null(x[[nm]]))
             fail(nm, " must be a number above 0 and below 1; it is missing")

@@ -15,11 +15,6 @@ test_that("p1, p2 and p12 must each be a scalar", {
                      "p1, p2 and p12 must each be a scalar; to vary the prior across SNPs, use weights1/weights2",
                      fixed = TRUE, label = arg)
     }
-    ## and in a plain list, which validate_coloc_prior() takes too
-    expect_error(validate_coloc_prior(list(p1 = 1e-4, p2 = c(1e-4, 1e-4), p12 = 5e-6)),
-                 "p1, p2 and p12 must each be a scalar; to vary the prior across SNPs, use weights1/weights2",
-                 fixed = TRUE)
-    expect_silent(validate_coloc_prior(unclass(coloc_prior())))
 })
 
 test_that("p1, p2 and p12 must each be a number above 0 and below 1", {
@@ -31,17 +26,11 @@ test_that("p1, p2 and p12 must each be a number above 0 and below 1", {
             msg <- paste0(arg, " must be a number above 0 and below 1; it is ", shown)
             a <- setNames(list(v), arg)
             expect_error(do.call(coloc_prior, a), msg, fixed = TRUE, label = msg)
-            ## and in a plain list
-            x <- modifyList(unclass(coloc_prior()), a)
-            expect_error(validate_coloc_prior(x), msg, fixed = TRUE, label = msg)
         }
-    ## given as NULL, or not in the list at all
+    ## given as NULL
     for (arg in c("p1", "p2", "p12")) {
         msg <- paste0(arg, " must be a number above 0 and below 1; it is missing")
         expect_error(do.call(coloc_prior, setNames(list(NULL), arg)), msg, fixed = TRUE, label = msg)
-        x <- unclass(coloc_prior())
-        x[[arg]] <- NULL
-        expect_error(validate_coloc_prior(x), msg, fixed = TRUE, label = msg)
     }
     ## large values pass too, with p12 on its lower bound, p1 * p2
     expect_s3_class(coloc_prior(p1 = 0.5, p2 = 0.5, p12 = 0.25), "coloc_prior")
@@ -66,48 +55,10 @@ test_that("a refused p12 that was not given is called the default", {
     ## given, even at the default's value
     expect_identical(msg(coloc_prior(p2 = 1e-6, p12 = 5e-6)),
                      "p12 must be at least p1 * p2 and at most the smaller of p1 and p2; it is 5e-06")
-    expect_identical(msg(validate_coloc_prior(list(p1 = 1e-4, p2 = 1e-6, p12 = 5e-6))),
-                     "p12 must be at least p1 * p2 and at most the smaller of p1 and p2; it is 5e-06")
-})
-
-test_that("validate_coloc_prior() checks a plain list, and a coloc_prior edited after it was made", {
-    expect_error(validate_coloc_prior(list(p1 = 1e-4, p2 = 1e-4, p12 = 1e-3)),
-                 "p12 must be at least p1 * p2 and at most the smaller of p1 and p2; it is 0.001",
-                 fixed = TRUE)
-    edited <- coloc_prior()
-    edited$p12 <- 1e-3
-    expect_error(validate_coloc_prior(edited),
-                 "p12 must be at least p1 * p2 and at most the smaller of p1 and p2; it is 0.001",
-                 fixed = TRUE)
-})
-
-test_that("validate_coloc_prior() refuses a prior that is not a list", {
-    expect_error(validate_coloc_prior(1e-4), "prior must be a list; it is a numeric vector",
-                 fixed = TRUE)
-})
-
-test_that("validate_coloc_prior() refuses an element it doesn't know", {
-    ## weights1 misspelt, which would otherwise leave the prior without weights
-    edited <- coloc_prior()
-    edited$weight1 <- c(1, 10, 1)
-    msg <- "prior has an element it doesn't take: weight1; a prior holds p1, p2, p12, weights1 and weights2"
-    expect_error(validate_coloc_prior(edited), msg, fixed = TRUE)
-    expect_error(validate_coloc_prior(c(unclass(coloc_prior()), list(weight1 = c(1, 10, 1)))),
-                 msg, fixed = TRUE)
-    expect_error(validate_coloc_prior(c(unclass(coloc_prior()), list(w1 = 1, w2 = 1))),
-                 "prior has elements it doesn't take: w1, w2; a prior holds p1, p2, p12, weights1 and weights2",
-                 fixed = TRUE)
-    expect_error(validate_coloc_prior(list(1e-4, 1e-4, 5e-6)),
-                 "prior has elements it doesn't take: (unnamed), (unnamed), (unnamed); a prior holds p1, p2, p12, weights1 and weights2",
-                 fixed = TRUE)
-    ## weights1 and weights2 stored as NULL are known names
-    expect_silent(validate_coloc_prior(unclass(coloc_prior())))
 })
 
 test_that("a refused prior shows no call", {
     e <- expect_error(coloc_prior(p1 = 0))
-    expect_null(conditionCall(e))
-    e <- expect_error(validate_coloc_prior(1e-4))
     expect_null(conditionCall(e))
 })
 
