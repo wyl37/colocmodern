@@ -12,6 +12,7 @@ export(as_coloc_finemap)
 export(check_alignment)
 export(check_dataset)
 export(coloc_dataset)
+export(coloc_prior)
 export(finemap)
 importFrom(graphics,
   abline,
