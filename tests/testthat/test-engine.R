@@ -84,3 +84,238 @@ test_that("combine_abf() prints the posteriors unless quiet", {
     expect_output(combine_abf(l1, l2, p1, p2, p12, w1, w2), "PP abf for shared variant")
     expect_silent(combine_abf(l1, l2, p1, p2, p12, w1, w2, quiet = TRUE))
 })
+
+## .coloc_engine(), which compares each signal of trait 1 with each signal of
+## trait 2 and returns a coloc_results.
+
+## A matrix of log Bayes factors with one row per signal, named by snp
+lbf <- function(rows, snps) {
+    matrix(as.numeric(unlist(rows)), nrow = length(rows), ncol = length(snps), byrow = TRUE,
+           dimnames = list(NULL, snps))
+}
+engine <- function(bf1, bf2, prior = coloc_prior(), overlap.min = 0.5, trim_by_posterior = TRUE) {
+    .coloc_engine(bf1, bf2, prior, overlap.min, trim_by_posterior, c("external", "external"))
+}
+## each snp's posterior of being the shared causal snp under H4, on the
+## probability scale
+enumerate_col <- function(l1, l2, w1 = 1, w2 = 1) {
+    b <- w1 * exp(l1) * w2 * exp(l2)
+    b / sum(b)
+}
+snps4 <- paste0("s", 1:4)
+## the five posteriors of a summary, as a named vector
+pp_of <- function(s) unlist(as.list(s)[paste0("PP.H", 0:4, ".abf")])
+
+test_that("one pair gives the posteriors and each snp's posterior for H4", {
+    prior <- coloc_prior(p1, p2, p12)
+    expect_no_warning(r <- engine(lbf(list(l1), snps4), lbf(list(l2), snps4), prior))
+    s <- r$summary
+    expect_identical(s$status, "ok")
+    expect_identical(s$nsnps, 4L)
+    expect_identical(c(s$hit1, s$hit2), c("s2", "s2"))
+    expect_equal(pp_of(s),
+                 enumerate_pp(l1, l2, rep(p1, n), rep(p2, n), rep(p12, n)))
+    expect_identical(c(s$idx1, s$idx2), c(1L, 1L))
+    expect_identical(r$results$snp, snps4)
+    expect_identical(r$results$position, rep(NA_real_, 4))
+    expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(l1, l2))
+    expect_identical(r$messages, character(0))
+    expect_identical(r$meta, list(engine = c("external", "external")))
+    expect_identical(r$prior, prior)
+})
+
+test_that("weights change each snp's posterior for H4 as they change PP.H4.abf", {
+    ## s4 to s8, with 100 times the weight on s7 in both traits
+    snps <- paste0("s", 4:8)
+    a1 <- c(0, 6, 0, 3, 0)
+    a2 <- c(0, 4, 0, 3, 0)
+    w <- c(1, 1, 1, 100, 1)
+    bf1 <- lbf(list(a1), snps)
+    bf2 <- lbf(list(a2), snps)
+    r0 <- engine(bf1, bf2)
+    expect_equal(round(r0$summary$PP.H4.abf, 4), 0.0965)
+    expect_warning(prior <- coloc_prior(weights1 = w, weights2 = w), "both traits")
+    r <- engine(bf1, bf2, prior)
+    q <- 5 * 1e-4 * w / sum(w)
+    expect_equal(pp_of(r$summary),
+                 enumerate_pp(a1, a2, q, q, q * q * 5e-6 / 1e-8))
+    expect_equal(round(r$summary$PP.H4.abf, 4), 0.0439)
+    expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(a1, a2, w, w))
+    expect_equal(round(r$results$SNP.PP.H4.row1[c(2, 4)], 4), c(0.0054, 0.9946))
+})
+
+test_that("the pairs go in the order of idx1, then idx2", {
+    bf1 <- lbf(list(l1, rev(l1)), snps4)
+    bf2 <- lbf(list(l2, rev(l2), l2 + 1), snps4)
+    r <- engine(bf1, bf2)
+    expect_identical(r$summary$idx1, rep(1:2, each = 3))
+    expect_identical(r$summary$idx2, rep(1:3, times = 2))
+    expect_identical(names(r$results), c("snp", "position", paste0("SNP.PP.H4.row", 1:6)))
+    expect_equal(r$results$SNP.PP.H4.row4, enumerate_col(rev(l1), l2))
+})
+
+test_that("a pair is trimmed when less than overlap.min of a signal's posterior is on shared snps", {
+    ## trait 1's signal is at s1, which trait 2 doesn't have; s3 and s4 are shared
+    bf1 <- lbf(list(c(3, 0, 0, 0)), snps4)
+    bf2 <- lbf(list(c(0, 2, 0, 0)), c("s3", "s4", "s5", "s6"))
+    prop <- 2 / (exp(3) + 3)
+    expect_no_warning(engine(bf1, bf2, overlap.min = prop - 1e-9))
+    expect_warning(r <- engine(bf1, bf2, overlap.min = prop + 1e-9),
+                   "1 of 1 signal pair was trimmed")
+    s <- r$summary
+    expect_identical(s$status, "trimmed")
+    expect_identical(s$nsnps, 2L)
+    ## each signal's own top snp, shared or not
+    expect_identical(c(s$hit1, s$hit2), c("s1", "s4"))
+    expect_true(all(is.na(pp_of(s))))
+    expect_identical(r$results$snp, c("s3", "s4"))
+    expect_identical(r$results$SNP.PP.H4.row1, c(NA_real_, NA_real_))
+    expect_length(r$messages, 1L)
+})
+
+test_that("the trimming check weighs each snp's posterior by its weight", {
+    bf1 <- lbf(list(c(3, 0, 0, 0)), snps4)
+    ## trait 2 has 0.995 of its posterior on s3 and s4, so trait 1 decides
+    bf2 <- lbf(list(c(0, 6, 0, 0)), c("s3", "s4", "s5", "s6"))
+    w <- c(1, 1, 100, 100)
+    prop <- 200 / (exp(3) + 201)
+    prior <- coloc_prior(weights1 = w)
+    ## without weights 0.087 of trait 1's posterior is on s3 and s4, and with them 0.905
+    expect_identical(suppressWarnings(engine(bf1, bf2))$summary$status, "trimmed")
+    expect_identical(engine(bf1, bf2, prior)$summary$status, "ok")
+    expect_no_warning(r <- engine(bf1, bf2, prior, overlap.min = prop - 1e-9))
+    expect_identical(r$summary$status, "ok")
+    expect_warning(r <- engine(bf1, bf2, prior, overlap.min = prop + 1e-9), "trimmed")
+    expect_identical(r$summary$status, "trimmed")
+})
+
+test_that("a trait with every snp shared is not trimmed at overlap.min = 1", {
+    ## trait 2 lists the snps in reverse, so its sums over the shared snps run
+    ## in another order; added that way, these give 0.99999999999999911
+    snps <- paste0("s", 1:8)
+    x <- c(-0.9, 0.7, 6.7, 0.1, 0.7, 2.2, -1.3, 0.7)
+    r <- engine(lbf(list(x), snps), lbf(list(x), rev(snps)), overlap.min = 1)
+    expect_identical(r$summary$status, "ok")
+})
+
+test_that("with trim_by_posterior = FALSE no pair is trimmed", {
+    bf1 <- lbf(list(c(3, 0, 0, 0)), snps4)
+    bf2 <- lbf(list(c(0, 2, 0, 0)), c("s3", "s4", "s5", "s6"))
+    expect_no_warning(r <- engine(bf1, bf2, trim_by_posterior = FALSE))
+    expect_identical(r$summary$status, "ok")
+    expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(c(0, 0), c(0, 2)))
+})
+
+test_that("a pair whose log Bayes factors are too far from 0 is degenerate", {
+    ## at 1e308 in both traits, l1 + l2 is Inf
+    big <- c(1e308, 0, 0, 0)
+    expect_warning(r <- engine(lbf(list(big), snps4), lbf(list(big), snps4)),
+                   "1 of 1 signal pair is degenerate")
+    s <- r$summary
+    expect_identical(s$status, "degenerate")
+    expect_identical(c(s$hit1, s$hit2), c("s1", "s1"))
+    expect_true(all(is.na(pp_of(s))))
+    expect_identical(r$results$SNP.PP.H4.row1, rep(NA_real_, 4))
+    ## at 1e17 in one trait, the five posteriors sum to 2
+    expect_warning(r <- engine(lbf(list(c(1e17, 0, 0, 0)), snps4), lbf(list(l2), snps4)),
+                   "degenerate")
+    expect_identical(r$summary$status, "degenerate")
+    ## subtracting the null column overflows at s1, so the posteriors are not
+    ## finite
+    expect_warning(r <- engine(lbf(list(c(1e308, 0, 0, 0, -1e308)), c(snps4, "null")),
+                               lbf(list(l2), snps4)),
+                   "degenerate")
+    expect_identical(r$summary$status, "degenerate")
+    ## shared snps equal to the null are 0 after the subtraction, and s5, which
+    ## trait 2 doesn't have, overflows, so the trimming check can't be computed
+    bf1 <- lbf(list(c(rep(-1e308, 4), 1e308, -1e308)), c(snps4, "s5", "null"))
+    expect_warning(r <- engine(bf1, lbf(list(l2), snps4)), "degenerate")
+    expect_identical(r$summary$status, "degenerate")
+    expect_identical(r$summary$hit1, "s1")
+})
+
+test_that("ok, trimmed and degenerate pairs share one result", {
+    ## trait 1: a signal on shared snps, and one too large at s3. Trait 2: a
+    ## signal on shared snps, and one at s9, which trait 1 doesn't have
+    bf1 <- lbf(list(l1, c(0, 0, 1e17, 0)), snps4)
+    bf2 <- lbf(list(c(l2, 0), c(0, 0, 0, 0, 8)), c(snps4, "s9"))
+    w <- capture_warnings(r <- engine(bf1, bf2))
+    expect_identical(w, c(paste("2 of 4 signal pairs were trimmed, as less than overlap.min (0.5)",
+                                "of a signal's posterior falls on the shared snps"),
+                          paste("1 of 4 signal pairs is degenerate, as its log Bayes factors",
+                                "are too far from 0 to compute its posteriors")))
+    expect_identical(r$messages, w)
+    expect_identical(r$summary$status, c("ok", "trimmed", "degenerate", "trimmed"))
+    expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(l1, l2))
+    for (k in 2:4)
+        expect_identical(r$results[[paste0("SNP.PP.H4.row", k)]], rep(NA_real_, 4))
+})
+
+test_that("a trait with no signal gives one no_signal row", {
+    none <- lbf(list(), snps4)
+    one <- lbf(list(l1), snps4)
+    expect_warning(r <- engine(one, none),
+                   "trait 2 has no signal, so there is nothing to colocalise; with SuSiE, this means no credible set")
+    expect_identical(r$summary$status, "no_signal")
+    expect_true(all(is.na(unlist(as.list(r$summary)[-1]))))
+    expect_identical(names(r$results), c("snp", "position"))
+    expect_identical(nrow(r$results), 0L)
+    expect_warning(engine(none, one), "trait 1 has no signal")
+    expect_warning(engine(none, none), "traits 1 and 2 have no signal")
+    ## weights for trait 1 when trait 2 has no signal: $results has no rows,
+    ## so no weights are left
+    r <- suppressWarnings(engine(one, none, coloc_prior(weights1 = c(1, 2, 3, 4))))
+    expect_identical(r$prior$weights1, setNames(numeric(0), character(0)))
+})
+
+test_that("traits that share no snp give no_overlap for every pair", {
+    bf1 <- lbf(list(l1, rev(l1)), snps4)
+    bf2 <- lbf(list(l2), paste0("t", 1:4))
+    expect_warning(r <- engine(bf1, bf2, coloc_prior(weights1 = c(1, 2, 3, 4))), "the two traits share no snp")
+    s <- r$summary
+    expect_identical(s$status, c("no_overlap", "no_overlap"))
+    expect_identical(s$nsnps, c(0L, 0L))
+    expect_identical(s$hit1, c("s2", "s3"))
+    expect_identical(s$hit2, c("t2", "t2"))
+    expect_identical(names(r$results), c("snp", "position", "SNP.PP.H4.row1", "SNP.PP.H4.row2"))
+    expect_identical(nrow(r$results), 0L)
+    expect_identical(r$prior$weights1, setNames(numeric(0), character(0)))
+})
+
+test_that("a null column is subtracted from each signal and then left out", {
+    bf1 <- lbf(list(c(l1, -1), c(rev(l1), 2)), c(snps4, "null"))
+    bf2 <- lbf(list(l2), snps4)
+    r <- engine(bf1, bf2)
+    r0 <- engine(lbf(list(l1 + 1, rev(l1) - 2), snps4), bf2)
+    expect_identical(r$summary, r0$summary)
+    expect_identical(r$results, r0$results)
+})
+
+test_that("$results follows trait 1's snps, and the weights are cut to them and named", {
+    bf1 <- lbf(list(c(0, 1, 2, 3, -5)), paste0("s", 1:5))
+    bf2 <- lbf(list(c(-5, 3, 2, 1)), paste0("s", c(6, 4, 3, 2)))
+    r <- engine(bf1, bf2, coloc_prior(weights1 = c(1, 2, 3, 4, 5)))
+    expect_identical(r$results$snp, c("s2", "s3", "s4"))
+    expect_identical(r$prior$weights1, c(s2 = 2, s3 = 3, s4 = 4))
+    expect_null(r$prior$weights2)
+    expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(c(1, 2, 3), c(1, 2, 3), w1 = 2:4))
+})
+
+test_that("each trait's weights follow that trait's own snp order", {
+    snps <- paste0("s", 1:5)
+    a1 <- c(0, 6, 0, 3, 0)
+    a2 <- c(0, 4, 0, 3, 0)
+    w1 <- c(1, 1, 1, 100, 1)
+    w2 <- c(1, 100, 3, 4, 5)
+    ## trait 2 lists its snps in another order, with its weights in that order
+    ord <- c(5, 3, 1, 4, 2)
+    prior <- function(v2) suppressWarnings(coloc_prior(weights1 = w1, weights2 = v2))
+    r <- engine(lbf(list(a1), snps), lbf(list(a2), snps), prior(w2))
+    r2 <- engine(lbf(list(a1), snps), lbf(list(a2[ord]), snps[ord]), prior(w2[ord]))
+    expect_identical(r2$summary, r$summary)
+    expect_identical(r2$results, r$results)
+    expect_identical(r2$prior$weights2, setNames(w2, snps))
+    ## the same weights in trait 1's order go to other snps of trait 2
+    r3 <- engine(lbf(list(a1), snps), lbf(list(a2[ord]), snps[ord]), prior(w2))
+    expect_false(isTRUE(all.equal(r3$results, r$results)))
+})

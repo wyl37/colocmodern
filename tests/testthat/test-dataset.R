@@ -114,6 +114,11 @@ test_that("as_coloc_dataset() returns a coloc_dataset as it is, even one changed
     expect_identical(conditionMessage(e), "beta contains missing values")
 })
 
+test_that("a coloc_dataset still converts with as.data.table()", {
+    D <- do.call(coloc_dataset, small)
+    expect_s3_class(data.table::as.data.table(D), "data.table")
+})
+
 test_that("coloc_dataset() takes every element check_dataset() knows", {
     expect_setequal(setdiff(names(formals(coloc_dataset)), "warn.minp"), .dataset_items)
 })
