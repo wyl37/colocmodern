@@ -107,21 +107,21 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     }
     pairs_of <- function(k, n) paste(k, "of", n, if (n == 1L) "signal pair" else "signal pairs")
 
-    ## each signal's log Bayes factors less its null's, without the null column
+    ## each signal's log Bayes factors less its "null", without the null column
     no_null <- function(bf) {
         snps <- setdiff(colnames(bf), "null")
         if (length(snps) == ncol(bf))
             return(bf)
         bf[, snps, drop = FALSE] - bf[, "null"]
     }
-    b1 <- no_null(bf1)
-    b2 <- no_null(bf2)
-    n1 <- nrow(b1)
-    n2 <- nrow(b2)
+    bf1 <- no_null(bf1)
+    bf2 <- no_null(bf2)
+    n1 <- nrow(bf1)
+    n2 <- nrow(bf2)
     no_signal <- n1 == 0L || n2 == 0L
-    shared <- if (no_signal) character(0) else intersect(colnames(b1), colnames(b2))
-    in1 <- match(shared, colnames(b1))
-    in2 <- match(shared, colnames(b2))
+    shared <- if (no_signal) character(0) else intersect(colnames(bf1), colnames(bf2))
+    in1 <- match(shared, colnames(bf1))
+    in2 <- match(shared, colnames(bf2))
     w1 <- prior[["weights1"]]
     w2 <- prior[["weights2"]]
 
@@ -132,8 +132,8 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     status <- rep("ok", np)
     ## each signal's own top snp, which a pair compared below replaces with
     ## its top shared snp
-    hit1 <- colnames(b1)[max.col(b1, ties.method = "first")][i]
-    hit2 <- colnames(b2)[max.col(b2, ties.method = "first")][j]
+    hit1 <- colnames(bf1)[max.col(bf1, ties.method = "first")][i]
+    hit2 <- colnames(bf2)[max.col(bf2, ties.method = "first")][j]
     pp <- matrix(NA_real_, np, 5L)
     cols <- rep(list(rep(NA_real_, length(shared))), np)
 
@@ -153,16 +153,16 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         ## each snp's prior weight; the scale of the weights cancels. When
         ## every snp is shared it is exactly 1, which two sums in different
         ## orders can miss in the last digit
-        prop_shared <- function(b, w, keep) {
-            if (length(keep) == ncol(b))
-                return(rep(1, nrow(b)))
+        prop_shared <- function(bf, w, keep) {
+            if (length(keep) == ncol(bf))
+                return(rep(1, nrow(bf)))
             lw <- if (is.null(w)) 0 else log(w)
-            apply(b, 1, function(x) exp(logsum((x + lw)[keep]) - logsum(x + lw)))
+            apply(bf, 1, function(x) exp(logsum((x + lw)[keep]) - logsum(x + lw)))
         }
         bad <- rep(FALSE, np)
         if (trim_by_posterior) {
-            low <- prop_shared(b1, w1, in1)[i] < overlap.min |
-                prop_shared(b2, w2, in2)[j] < overlap.min
+            low <- prop_shared(bf1, w1, in1)[i] < overlap.min |
+                prop_shared(bf2, w2, in2)[j] < overlap.min
             ## a pair the check can't decide, as a proportion is NaN from an
             ## overflow, is made degenerate below
             bad <- is.na(low)
@@ -172,8 +172,8 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         v2 <- w2[in2]
         lw <- (if (is.null(v1)) 0 else log(v1 / sum(v1))) + (if (is.null(v2)) 0 else log(v2 / sum(v2)))
         for (k in which(status == "ok")) {
-            l1 <- b1[i[k], in1]
-            l2 <- b2[j[k], in2]
+            l1 <- bf1[i[k], in1]
+            l2 <- bf2[j[k], in2]
             hit1[k] <- shared[which.max(l1)]
             hit2[k] <- shared[which.max(l2)]
             p <- combine_abf(l1, l2, prior$p1, prior$p2, prior$p12, v1, v2, quiet = TRUE)
