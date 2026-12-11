@@ -104,7 +104,7 @@ enumerate_col <- function(l1, l2, w1 = 1, w2 = 1) {
 }
 snps4 <- paste0("s", 1:4)
 ## the five posteriors of a summary, as a named vector
-pp_of <- function(s) unlist(as.list(s)[paste0("PP.H", 0:4, ".abf")])
+pp_of <- function(s) unlist(as.list(s)[paste0("PP.H", 0:4)])
 
 test_that("one pair gives the posteriors and each snp's posterior for H4", {
     prior <- coloc_prior(p1, p2, p12)
@@ -114,7 +114,8 @@ test_that("one pair gives the posteriors and each snp's posterior for H4", {
     expect_identical(s$nsnps, 4L)
     expect_identical(c(s$hit1, s$hit2), c("s2", "s2"))
     expect_equal(pp_of(s),
-                 enumerate_pp(l1, l2, rep(p1, n), rep(p2, n), rep(p12, n)))
+                 enumerate_pp(l1, l2, rep(p1, n), rep(p2, n), rep(p12, n)),
+                 ignore_attr = "names")
     expect_identical(c(s$idx1, s$idx2), c(1L, 1L))
     expect_identical(r$results$snp, snps4)
     expect_identical(r$results$position, rep(NA_real_, 4))
@@ -124,7 +125,7 @@ test_that("one pair gives the posteriors and each snp's posterior for H4", {
     expect_identical(r$prior, prior)
 })
 
-test_that("weights change each snp's posterior for H4 as they change PP.H4.abf", {
+test_that("weights change each snp's posterior for H4 as they change PP.H4", {
     ## s4 to s8, with 100 times the weight on s7 in both traits
     snps <- paste0("s", 4:8)
     a1 <- c(0, 6, 0, 3, 0)
@@ -133,13 +134,14 @@ test_that("weights change each snp's posterior for H4 as they change PP.H4.abf",
     bf1 <- lbf(list(a1), snps)
     bf2 <- lbf(list(a2), snps)
     r0 <- engine(bf1, bf2)
-    expect_equal(round(r0$summary$PP.H4.abf, 4), 0.0965)
+    expect_equal(round(r0$summary$PP.H4, 4), 0.0965)
     expect_warning(prior <- coloc_prior(weights1 = w, weights2 = w), "both traits")
     r <- engine(bf1, bf2, prior)
     q <- 5 * 1e-4 * w / sum(w)
     expect_equal(pp_of(r$summary),
-                 enumerate_pp(a1, a2, q, q, q * q * 5e-6 / 1e-8))
-    expect_equal(round(r$summary$PP.H4.abf, 4), 0.0439)
+                 enumerate_pp(a1, a2, q, q, q * q * 5e-6 / 1e-8),
+                 ignore_attr = "names")
+    expect_equal(round(r$summary$PP.H4, 4), 0.0439)
     expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(a1, a2, w, w))
     expect_equal(round(r$results$SNP.PP.H4.row1[c(2, 4)], 4), c(0.0054, 0.9946))
 })

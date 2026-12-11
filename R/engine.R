@@ -204,8 +204,8 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     summary <- data.table::data.table(
         status = status, nsnps = if (no_signal) NA_integer_ else length(shared),
         hit1 = hit1, hit2 = hit2,
-        PP.H0.abf = pp[, 1], PP.H1.abf = pp[, 2], PP.H2.abf = pp[, 3],
-        PP.H3.abf = pp[, 4], PP.H4.abf = pp[, 5],
+        PP.H0 = pp[, 1], PP.H1 = pp[, 2], PP.H2 = pp[, 3],
+        PP.H3 = pp[, 4], PP.H4 = pp[, 5],
         idx1 = as.integer(i), idx2 = as.integer(j))
     names(cols) <- if (length(cols)) paste0("SNP.PP.H4.row", seq_along(cols))
     results <- data.table::as.data.table(c(list(snp = shared, position = rep(NA_real_, length(shared))),
