@@ -122,8 +122,6 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     shared <- if (no_signal) character(0) else intersect(colnames(bf1), colnames(bf2))
     in1 <- match(shared, colnames(bf1))
     in2 <- match(shared, colnames(bf2))
-    w1 <- prior[["weights1"]]
-    w2 <- prior[["weights2"]]
 
     ## every pair, in the order of idx1, then idx2
     i <- rep(seq_len(n1), each = n2)
@@ -161,15 +159,15 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         }
         bad <- rep(FALSE, np)
         if (trim_by_posterior) {
-            low <- prop_shared(bf1, w1, in1)[i] < overlap.min |
-                prop_shared(bf2, w2, in2)[j] < overlap.min
+            low <- prop_shared(bf1, prior$weights1, in1)[i] < overlap.min |
+                prop_shared(bf2, prior$weights2, in2)[j] < overlap.min
             ## a pair the check can't decide, as a proportion is NaN from an
             ## overflow, is made degenerate below
             bad <- is.na(low)
             status[low & !bad] <- "trimmed"
         }
-        v1 <- w1[in1]
-        v2 <- w2[in2]
+        v1 <- prior$weights1[in1]
+        v2 <- prior$weights2[in2]
         lw <- (if (is.null(v1)) 0 else log(v1 / sum(v1))) + (if (is.null(v2)) 0 else log(v2 / sum(v2)))
         for (k in which(status == "ok")) {
             l1 <- bf1[i[k], in1]
@@ -212,10 +210,10 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     results <- data.table::as.data.table(c(list(snp = shared, position = rep(NA_real_, length(shared))),
                                            cols))
     ## each trait's weights on the shared snps, named by snp id
-    if (!is.null(w1))
-        prior$weights1 <- stats::setNames(w1[in1], shared)
-    if (!is.null(w2))
-        prior$weights2 <- stats::setNames(w2[in2], shared)
+    if (!is.null(prior$weights1))
+        prior$weights1 <- stats::setNames(prior$weights1[in1], shared)
+    if (!is.null(prior$weights2))
+        prior$weights2 <- stats::setNames(prior$weights2[in2], shared)
     structure(list(summary = summary, results = results, prior = prior,
                    messages = msgs, meta = list(engine = engines)),
               class = "coloc_results")
