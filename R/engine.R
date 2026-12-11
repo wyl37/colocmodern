@@ -159,8 +159,9 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         }
         bad <- rep(FALSE, np)
         if (trim_by_posterior) {
-            low <- prop_shared(bf1, prior$weights1, in1)[i] < overlap.min |
-                prop_shared(bf2, prior$weights2, in2)[j] < overlap.min
+            prop1 <- prop_shared(bf1, prior$weights1, in1)
+            prop2 <- prop_shared(bf2, prior$weights2, in2)
+            low <- prop1[i] < overlap.min | prop2[j] < overlap.min
             ## a pair the check can't decide, as a proportion is NaN from an
             ## overflow, is made degenerate below
             bad <- is.na(low)
