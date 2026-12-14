@@ -91,9 +91,9 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
 ## 2, from their matrices of log Bayes factors, and returns a coloc_results.
 ## It sees only the matrices, so each trait's log Bayes factors can come from
 ## a different engine. coloc() will be its only caller and will check what it
-## passes: each weight vector has one weight for each snp of its trait, in
-## the order of the matrix's columns other than null. idx1 and idx2 are row
-## numbers, which coloc() will map to $idx.
+## passes: the two traits share snps, and each weight vector has one weight
+## for each snp of its trait, in the order of the matrix's columns other than
+## null. idx1 and idx2 are row numbers, which coloc() will map to $idx.
 ## ---------------------------------------------------------------------------
 
 .coloc_engine <- function(bf1, bf2, prior, overlap.min, trim_by_posterior, engines) {
@@ -143,9 +143,6 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         hit1 <- hit2 <- NA_character_
         pp <- matrix(NA_real_, 1L, 5L)
         i <- j <- NA_integer_
-    } else if (!length(shared)) {
-        note("the two traits share no snp")
-        status[] <- "no_overlap"
     } else {
         ## the proportion of each signal's posterior on the shared snps, with
         ## each snp's prior weight; the scale of the weights cancels. When

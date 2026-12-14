@@ -270,20 +270,6 @@ test_that("a trait with no signal gives one no_signal row", {
     expect_identical(r$prior$weights1, setNames(numeric(0), character(0)))
 })
 
-test_that("traits that share no snp give no_overlap for every pair", {
-    bf1 <- lbf(list(l1, rev(l1)), snps4)
-    bf2 <- lbf(list(l2), paste0("t", 1:4))
-    expect_warning(r <- engine(bf1, bf2, coloc_prior(weights1 = c(1, 2, 3, 4))), "the two traits share no snp")
-    s <- r$summary
-    expect_identical(s$status, c("no_overlap", "no_overlap"))
-    expect_identical(s$nsnps, c(0L, 0L))
-    expect_identical(s$hit1, c("s2", "s3"))
-    expect_identical(s$hit2, c("t2", "t2"))
-    expect_identical(names(r$results), c("snp", "position", "SNP.PP.H4.row1", "SNP.PP.H4.row2"))
-    expect_identical(nrow(r$results), 0L)
-    expect_identical(r$prior$weights1, setNames(numeric(0), character(0)))
-})
-
 test_that("a null column is subtracted from each signal and then left out", {
     bf1 <- lbf(list(c(l1, -1), c(rev(l1), 2)), c(snps4, "null"))
     bf2 <- lbf(list(l2), snps4)
