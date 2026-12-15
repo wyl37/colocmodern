@@ -91,9 +91,10 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
 ## 2, from their matrices of log Bayes factors, and returns a coloc_results.
 ## It sees only the matrices, so each trait's log Bayes factors can come from
 ## a different engine. coloc() will be its only caller and will check what it
-## passes: the two traits share snps, and each weight vector has one weight
-## for each snp of its trait, in the order of the matrix's columns other than
-## null. idx1 and idx2 are row numbers, which coloc() will map to $idx.
+## passes: each trait has a signal, the two traits share snps, and each weight
+## vector has one weight for each snp of its trait, in the order of the
+## matrix's columns other than null. idx1 and idx2 are row numbers, which
+## coloc() will map to $idx.
 ## ---------------------------------------------------------------------------
 
 .coloc_engine <- function(bf1, bf2, prior, overlap.min, trim_by_posterior, engines) {
@@ -118,8 +119,7 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     bf2 <- no_null(bf2)
     n1 <- nrow(bf1)
     n2 <- nrow(bf2)
-    no_signal <- n1 == 0L || n2 == 0L
-    shared <- if (no_signal) character(0) else intersect(colnames(bf1), colnames(bf2))
+    shared <- intersect(colnames(bf1), colnames(bf2))
     in1 <- match(shared, colnames(bf1))
     in2 <- match(shared, colnames(bf2))
 
@@ -135,71 +135,61 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     pp <- matrix(NA_real_, np, 5L)
     cols <- rep(list(rep(NA_real_, length(shared))), np)
 
-    if (no_signal) {
-        note(if (n1 == 0L && n2 == 0L) "traits 1 and 2 have"
-             else paste("trait", if (n1 == 0L) 1 else 2, "has"),
-             " no signal, so there is nothing to colocalise; with SuSiE, this means no credible set")
-        status <- "no_signal"
-        hit1 <- hit2 <- NA_character_
-        pp <- matrix(NA_real_, 1L, 5L)
-        i <- j <- NA_integer_
-    } else {
-        ## the proportion of each signal's posterior on the shared snps, with
-        ## each snp's prior weight; the scale of the weights cancels. When
-        ## every snp is shared it is exactly 1, which two sums in different
-        ## orders can miss in the last digit
-        prop_shared <- function(bf, w, keep) {
-            if (length(keep) == ncol(bf))
-                return(rep(1, nrow(bf)))
-            lw <- if (is.null(w)) 0 else log(w)
-            apply(bf, 1, function(x) exp(logsum((x + lw)[keep]) - logsum(x + lw)))
-        }
-        bad <- rep(FALSE, np)
-        if (trim_by_posterior) {
-            prop1 <- prop_shared(bf1, prior$weights1, in1)
-            prop2 <- prop_shared(bf2, prior$weights2, in2)
-            low <- prop1[i] < overlap.min | prop2[j] < overlap.min
-            ## a pair the check can't decide, as a proportion is NaN from an
-            ## overflow, is made degenerate below
-            bad <- is.na(low)
-            status[low & !bad] <- "trimmed"
-        }
-        v1 <- prior$weights1[in1]
-        v2 <- prior$weights2[in2]
-        lw <- (if (is.null(v1)) 0 else log(v1 / sum(v1))) + (if (is.null(v2)) 0 else log(v2 / sum(v2)))
-        for (k in which(status == "ok")) {
-            l1 <- bf1[i[k], in1]
-            l2 <- bf2[j[k], in2]
-            hit1[k] <- shared[which.max(l1)]
-            hit2[k] <- shared[which.max(l2)]
-            p <- combine_abf(l1, l2, prior$p1, prior$p2, prior$p12, v1, v2, quiet = TRUE)
-            lsum <- l1 + l2 + lw
-            col <- exp(lsum - logsum(lsum))
-            ## log Bayes factors too far from 0 for double precision give a NaN
-            ## proportion above, values that are not finite, or posteriors that
-            ## don't sum to 1
-            if (bad[k] || !all(is.finite(c(p, col))) || abs(sum(p) - 1) > 1e-6 ||
-                abs(sum(col) - 1) > 1e-6) {
-                status[k] <- "degenerate"
-                next
-            }
-            pp[k, ] <- p
-            cols[[k]] <- unname(col)
-        }
-        trimmed <- sum(status == "trimmed")
-        if (trimmed)
-            note(pairs_of(trimmed, np), if (trimmed == 1L) " was" else " were",
-                 " trimmed, as less than overlap.min (", overlap.min,
-                 ") of a signal's posterior falls on the shared snps")
-        degenerate <- sum(status == "degenerate")
-        if (degenerate)
-            note(pairs_of(degenerate, np),
-                 if (degenerate == 1L) " is degenerate, as its log Bayes factors are too far from 0 to compute its posteriors"
-                 else " are degenerate, as their log Bayes factors are too far from 0 to compute their posteriors")
+    ## the proportion of each signal's posterior on the shared snps, with
+    ## each snp's prior weight; the scale of the weights cancels. When
+    ## every snp is shared it is exactly 1, which two sums in different
+    ## orders can miss in the last digit
+    prop_shared <- function(bf, w, keep) {
+        if (length(keep) == ncol(bf))
+            return(rep(1, nrow(bf)))
+        lw <- if (is.null(w)) 0 else log(w)
+        apply(bf, 1, function(x) exp(logsum((x + lw)[keep]) - logsum(x + lw)))
     }
+    bad <- rep(FALSE, np)
+    if (trim_by_posterior) {
+        prop1 <- prop_shared(bf1, prior$weights1, in1)
+        prop2 <- prop_shared(bf2, prior$weights2, in2)
+        low <- prop1[i] < overlap.min | prop2[j] < overlap.min
+        ## a pair the check can't decide, as a proportion is NaN from an
+        ## overflow, is made degenerate below
+        bad <- is.na(low)
+        status[low & !bad] <- "trimmed"
+    }
+    v1 <- prior$weights1[in1]
+    v2 <- prior$weights2[in2]
+    lw <- (if (is.null(v1)) 0 else log(v1 / sum(v1))) + (if (is.null(v2)) 0 else log(v2 / sum(v2)))
+    for (k in which(status == "ok")) {
+        l1 <- bf1[i[k], in1]
+        l2 <- bf2[j[k], in2]
+        hit1[k] <- shared[which.max(l1)]
+        hit2[k] <- shared[which.max(l2)]
+        p <- combine_abf(l1, l2, prior$p1, prior$p2, prior$p12, v1, v2, quiet = TRUE)
+        lsum <- l1 + l2 + lw
+        col <- exp(lsum - logsum(lsum))
+        ## log Bayes factors too far from 0 for double precision give a NaN
+        ## proportion above, values that are not finite, or posteriors that
+        ## don't sum to 1
+        if (bad[k] || !all(is.finite(c(p, col))) || abs(sum(p) - 1) > 1e-6 ||
+            abs(sum(col) - 1) > 1e-6) {
+            status[k] <- "degenerate"
+            next
+        }
+        pp[k, ] <- p
+        cols[[k]] <- unname(col)
+    }
+    trimmed <- sum(status == "trimmed")
+    if (trimmed)
+        note(pairs_of(trimmed, np), if (trimmed == 1L) " was" else " were",
+             " trimmed, as less than overlap.min (", overlap.min,
+             ") of a signal's posterior falls on the shared snps")
+    degenerate <- sum(status == "degenerate")
+    if (degenerate)
+        note(pairs_of(degenerate, np),
+             if (degenerate == 1L) " is degenerate, as its log Bayes factors are too far from 0 to compute its posteriors"
+             else " are degenerate, as their log Bayes factors are too far from 0 to compute their posteriors")
 
     summary <- data.table::data.table(
-        status = status, nsnps = if (no_signal) NA_integer_ else length(shared),
+        status = status, nsnps = length(shared),
         hit1 = hit1, hit2 = hit2,
         PP.H0 = pp[, 1], PP.H1 = pp[, 2], PP.H2 = pp[, 3],
         PP.H3 = pp[, 4], PP.H4 = pp[, 5],

@@ -253,23 +253,6 @@ test_that("ok, trimmed and degenerate pairs share one result", {
         expect_identical(r$results[[paste0("SNP.PP.H4.row", k)]], rep(NA_real_, 4))
 })
 
-test_that("a trait with no signal gives one no_signal row", {
-    none <- lbf(list(), snps4)
-    one <- lbf(list(l1), snps4)
-    expect_warning(r <- engine(one, none),
-                   "trait 2 has no signal, so there is nothing to colocalise; with SuSiE, this means no credible set")
-    expect_identical(r$summary$status, "no_signal")
-    expect_true(all(is.na(unlist(as.list(r$summary)[-1]))))
-    expect_identical(names(r$results), c("snp", "position"))
-    expect_identical(nrow(r$results), 0L)
-    expect_warning(engine(none, one), "trait 1 has no signal")
-    expect_warning(engine(none, none), "traits 1 and 2 have no signal")
-    ## weights for trait 1 when trait 2 has no signal: $results has no rows,
-    ## so no weights are left
-    r <- suppressWarnings(engine(one, none, coloc_prior(weights1 = c(1, 2, 3, 4))))
-    expect_identical(r$prior$weights1, setNames(numeric(0), character(0)))
-})
-
 test_that("a null column is subtracted from each signal and then left out", {
     bf1 <- lbf(list(c(l1, -1), c(rev(l1), 2)), c(snps4, "null"))
     bf2 <- lbf(list(l2), snps4)
