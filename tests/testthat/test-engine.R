@@ -106,6 +106,31 @@ snps4 <- paste0("s", 1:4)
 ## the five posteriors of a summary, as a named vector
 pp_of <- function(s) unlist(as.list(s)[paste0("PP.H", 0:4)])
 
+test_that("the engine stops for an input of the wrong class, a trait with no signal, or no colnames", {
+    bf <- lbf(list(l1), snps4)
+    expect_error(engine(bf[1, ], bf), "is.matrix(bf1) is not TRUE", fixed = TRUE)
+    expect_error(engine(bf, as.data.frame(bf)), "is.matrix(bf2) is not TRUE", fixed = TRUE)
+    expect_error(engine(bf[0, , drop = FALSE], bf), "nrow(bf1) > 0 is not TRUE", fixed = TRUE)
+    expect_error(engine(bf, bf[0, , drop = FALSE]), "nrow(bf2) > 0 is not TRUE", fixed = TRUE)
+    expect_error(engine(unname(bf), bf), "!is.null(colnames(bf1)) is not TRUE", fixed = TRUE)
+    expect_error(engine(bf, unname(bf)), "!is.null(colnames(bf2)) is not TRUE", fixed = TRUE)
+    expect_error(engine(bf, bf, prior = unclass(coloc_prior())),
+                 'inherits(prior, "coloc_prior") is not TRUE', fixed = TRUE)
+    expect_error(engine(bf, bf, overlap.min = "0.5"), "is.numeric(overlap.min) is not TRUE", fixed = TRUE)
+    expect_error(engine(bf, bf, trim_by_posterior = "yes"),
+                 "is.logical(trim_by_posterior) is not TRUE", fixed = TRUE)
+})
+
+test_that("the engine stops when the two traits share no snp", {
+    msg <- "the two traits share no snp; their datasets may come from different regions, or use different snp ids"
+    bf1 <- lbf(list(l1), snps4)
+    bf2 <- lbf(list(l2), paste0("t", 1:4))
+    expect_error(engine(bf1, bf2), msg, fixed = TRUE)
+    expect_error(engine(bf1, bf2, trim_by_posterior = FALSE), msg, fixed = TRUE)
+    ## a null column in both traits is not a shared snp
+    expect_error(engine(cbind(bf1, null = 0), cbind(bf2, null = 0)), msg, fixed = TRUE)
+})
+
 test_that("one pair gives the posteriors and each snp's posterior for H4", {
     prior <- coloc_prior(p1, p2, p12)
     expect_no_warning(r <- engine(lbf(list(l1), snps4), lbf(list(l2), snps4), prior))

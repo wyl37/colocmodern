@@ -90,14 +90,18 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
 ## .coloc_engine() compares each signal of trait 1 with each signal of trait
 ## 2, from their matrices of log Bayes factors, and returns a coloc_results.
 ## It sees only the matrices, so each trait's log Bayes factors can come from
-## a different engine. coloc() will be its only caller and will check what it
-## passes: each trait has a signal, the two traits share snps, and each weight
-## vector has one weight for each snp of its trait, in the order of the
-## matrix's columns other than null. idx1 and idx2 are row numbers, which
-## coloc() will map to $idx.
+## a different engine. It checks the class of each input, that each trait has a
+## signal, and that the two traits share a snp. coloc() will be its only caller
+## and will check the values of the inputs, and that each weight vector has one
+## weight for each snp of its trait, in the order of the matrix's columns other
+## than null. idx1 and idx2 are row numbers, which coloc() will map to $idx.
 ## ---------------------------------------------------------------------------
 
 .coloc_engine <- function(bf1, bf2, prior, overlap.min, trim_by_posterior, engines) {
+    stopifnot(is.matrix(bf1), nrow(bf1) > 0, !is.null(colnames(bf1)),
+              is.matrix(bf2), nrow(bf2) > 0, !is.null(colnames(bf2)),
+              inherits(prior, "coloc_prior"), is.numeric(overlap.min),
+              is.logical(trim_by_posterior))
     msgs <- character(0)
     ## each message is a warning, and is kept in $messages too, so a loop over
     ## many regions can read what happened without catching warnings
@@ -120,6 +124,9 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     n1 <- nrow(bf1)
     n2 <- nrow(bf2)
     shared <- intersect(colnames(bf1), colnames(bf2))
+    if (!length(shared))
+        stop("the two traits share no snp; their datasets may come from different regions, ",
+             "or use different snp ids", call. = FALSE)
     in1 <- match(shared, colnames(bf1))
     in2 <- match(shared, colnames(bf2))
 
@@ -194,7 +201,7 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         PP.H0 = pp[, 1], PP.H1 = pp[, 2], PP.H2 = pp[, 3],
         PP.H3 = pp[, 4], PP.H4 = pp[, 5],
         idx1 = as.integer(i), idx2 = as.integer(j))
-    names(cols) <- if (length(cols)) paste0("SNP.PP.H4.row", seq_along(cols))
+    names(cols) <- paste0("SNP.PP.H4.row", seq_along(cols))
     results <- data.table::as.data.table(c(list(snp = shared, position = rep(NA_real_, length(shared))),
                                            cols))
     ## each trait's weights on the shared snps, named by snp id
