@@ -233,48 +233,55 @@ test_that("with trim_by_posterior = FALSE no pair is trimmed", {
     expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(c(0, 0), c(0, 2)))
 })
 
-test_that("a pair whose log Bayes factors are too far from 0 is degenerate", {
-    ## at 1e308 in both traits, l1 + l2 is Inf
-    big <- c(1e308, 0, 0, 0)
-    expect_warning(r <- engine(lbf(list(big), snps4), lbf(list(big), snps4)),
-                   "1 of 1 signal pair is degenerate")
-    s <- r$summary
-    expect_identical(s$status, "degenerate")
-    expect_identical(c(s$hit1, s$hit2), c("s1", "s1"))
-    expect_true(all(is.na(pp_of(s))))
-    expect_identical(r$results$SNP.PP.H4.row1, rep(NA_real_, 4))
-    ## at 1e17 in one trait, the five posteriors sum to 2
-    expect_warning(r <- engine(lbf(list(c(1e17, 0, 0, 0)), snps4), lbf(list(l2), snps4)),
-                   "degenerate")
-    expect_identical(r$summary$status, "degenerate")
-    ## subtracting the null column overflows at s1, so the posteriors are not
-    ## finite
-    expect_warning(r <- engine(lbf(list(c(1e308, 0, 0, 0, -1e308)), c(snps4, "null")),
-                               lbf(list(l2), snps4)),
-                   "degenerate")
-    expect_identical(r$summary$status, "degenerate")
-    ## shared snps equal to the null are 0 after the subtraction, and s5, which
-    ## trait 2 doesn't have, overflows, so the trimming check can't be computed
-    bf1 <- lbf(list(c(rep(-1e308, 4), 1e308, -1e308)), c(snps4, "s5", "null"))
-    expect_warning(r <- engine(bf1, lbf(list(l2), snps4)), "degenerate")
-    expect_identical(r$summary$status, "degenerate")
-    expect_identical(r$summary$hit1, "s1")
+test_that("the engine stops for a log Bayes factor more than 1e8 in size, or NaN", {
+    msg <- function(trait, value)
+        paste0("trait ", trait, " has a log Bayes factor of ", value,
+               ", which is unrealistic; check the trait's beta and varbeta")
+    bf <- lbf(list(l1), snps4)
+    big <- function(x) lbf(list(c(x, 0, 0, 0)), snps4)
+    expect_error(engine(big(5e11), bf), msg(1, "5e+11"), fixed = TRUE)
+    expect_error(engine(bf, big(-5e11)), msg(2, "-5e+11"), fixed = TRUE)
+    expect_error(engine(big(NaN), bf), msg(1, "NaN"), fixed = TRUE)
+    ## one signal of two
+    expect_error(engine(bf, lbf(list(l2, c(0, 0, 1e17, 0)), snps4)), msg(2, "1e+17"), fixed = TRUE)
+    ## subtracting the null column overflows at s1
+    expect_error(engine(lbf(list(c(1e308, 0, 0, 0, -1e308)), c(snps4, "null")), bf),
+                 msg(1, "Inf"), fixed = TRUE)
 })
 
-test_that("ok, trimmed and degenerate pairs share one result", {
-    ## trait 1: a signal on shared snps, and one too large at s3. Trait 2: a
-    ## signal on shared snps, and one at s9, which trait 1 doesn't have
-    bf1 <- lbf(list(l1, c(0, 0, 1e17, 0)), snps4)
+test_that("log Bayes factors at 1e8 give accurate posteriors", {
+    ## once trait 1's top log Bayes factor is past 1000, H0 and H2 are 0 and
+    ## the other posteriors don't change with its size
+    at <- function(x) engine(lbf(list(c(x, x - 1, 0, 0)), snps4), lbf(list(l2), snps4))
+    r <- at(1e8)
+    r0 <- at(1000)
+    expect_identical(r$summary$status, "ok")
+    expect_equal(pp_of(r$summary), pp_of(r0$summary), tolerance = 1e-7)
+    expect_equal(r$results$SNP.PP.H4.row1, r0$results$SNP.PP.H4.row1, tolerance = 1e-7)
+})
+
+test_that("weights whose sum overflows give the posteriors of the same weights made smaller", {
+    bf1 <- lbf(list(l1), snps4)
+    bf2 <- lbf(list(l2), snps4)
+    r <- engine(bf1, bf2, coloc_prior(weights1 = w1 * 4e307))
+    r0 <- engine(bf1, bf2, coloc_prior(weights1 = w1))
+    expect_equal(pp_of(r$summary), pp_of(r0$summary))
+    expect_equal(r$results$SNP.PP.H4.row1, r0$results$SNP.PP.H4.row1)
+})
+
+test_that("ok and trimmed pairs share one result", {
+    ## trait 2 has a signal on shared snps, and one at s9, which trait 1
+    ## doesn't have
+    bf1 <- lbf(list(l1, rev(l1)), snps4)
     bf2 <- lbf(list(c(l2, 0), c(0, 0, 0, 0, 8)), c(snps4, "s9"))
     w <- capture_warnings(r <- engine(bf1, bf2))
-    expect_identical(w, c(paste("2 of 4 signal pairs were trimmed, as less than overlap.min (0.5)",
-                                "of a signal's posterior falls on the shared snps"),
-                          paste("1 of 4 signal pairs is degenerate, as its log Bayes factors",
-                                "are too far from 0 to compute its posteriors")))
+    expect_identical(w, paste("2 of 4 signal pairs were trimmed, as less than overlap.min (0.5)",
+                              "of a signal's posterior falls on the shared snps"))
     expect_identical(r$messages, w)
-    expect_identical(r$summary$status, c("ok", "trimmed", "degenerate", "trimmed"))
+    expect_identical(r$summary$status, c("ok", "trimmed", "ok", "trimmed"))
     expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(l1, l2))
-    for (k in 2:4)
+    expect_equal(r$results$SNP.PP.H4.row3, enumerate_col(rev(l1), l2))
+    for (k in c(2, 4))
         expect_identical(r$results[[paste0("SNP.PP.H4.row", k)]], rep(NA_real_, 4))
 })
 
