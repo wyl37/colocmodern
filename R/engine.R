@@ -89,17 +89,18 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
 
 ## ---------------------------------------------------------------------------
 ## .coloc_engine() compares each signal of trait 1 with each signal of trait
-## 2, from their matrices of log Bayes factors, and returns a coloc_results.
-## It sees only the matrices, so each trait's log Bayes factors can come from
-## a different engine. It checks the class of each input, that each trait has a
-## signal, that no log Bayes factor is too large, and that the two traits share
-## a snp. coloc() is its only caller and checks the values of the other inputs,
-## and that each weight vector has one weight for each snp of its trait, in the
+## 2, from their matrices of log Bayes factors. It returns a list of summary,
+## results and prior, from which coloc() makes the coloc_results. It sees only
+## the matrices, so each trait's log Bayes factors can come from a different
+## engine. It checks the class of each input, that each trait has a signal,
+## that no log Bayes factor is too large, and that the two traits share a snp.
+## coloc() is its only caller and checks the values of the other inputs, and
+## that each weight vector has one weight for each snp of its trait, in the
 ## order of the matrix's columns other than null. idx1 and idx2 are row numbers,
 ## which coloc() maps to $idx.
 ## ---------------------------------------------------------------------------
 
-.coloc_engine <- function(bf1, bf2, prior, overlap.min, trim_by_posterior, engines) {
+.coloc_engine <- function(bf1, bf2, prior, overlap.min, trim_by_posterior) {
     stopifnot(is.matrix(bf1), !is.null(colnames(bf1)),
               is.matrix(bf2), !is.null(colnames(bf2)),
               inherits(prior, "coloc_prior"), is.numeric(overlap.min),
@@ -108,14 +109,6 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     if (length(empty))
         stop("trait ", empty[1], " has no signal; with SuSiE, this means no credible set",
              call. = FALSE)
-    msgs <- character(0)
-    ## each message is a warning, and is kept in $messages too, so a loop over
-    ## many regions can read what happened without catching warnings
-    note <- function(...) {
-        m <- paste0(...)
-        warning(m, call. = FALSE)
-        msgs <<- c(msgs, m)
-    }
 
     ## each signal's log Bayes factors less its "null", without the null column
     no_null <- function(bf) {
@@ -190,8 +183,8 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     }
     trimmed <- sum(status == "trimmed")
     if (trimmed)
-        note(trimmed, " of ", np, " signal pair(s) trimmed, as less than overlap.min (",
-             overlap.min, ") of a signal's posterior falls on the shared snps")
+        warning(trimmed, " of ", np, " signal pair(s) trimmed, as less than overlap.min (",
+                overlap.min, ") of a signal's posterior falls on the shared snps", call. = FALSE)
 
     summary <- data.table::data.table(
         status = status, nsnps = length(shared),
@@ -200,14 +193,11 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         PP.H3 = pp[, 4], PP.H4 = pp[, 5],
         idx1 = as.integer(i), idx2 = as.integer(j))
     names(cols) <- paste0("SNP.PP.H4.row", seq_along(cols))
-    results <- data.table::as.data.table(c(list(snp = shared, position = rep(NA_real_, length(shared))),
-                                           cols))
+    results <- data.table::as.data.table(c(list(snp = shared), cols))
     ## each trait's weights on the shared snps, named by snp id
     if (!is.null(prior$weights1))
         prior$weights1 <- stats::setNames(prior$weights1[in1], shared)
     if (!is.null(prior$weights2))
         prior$weights2 <- stats::setNames(prior$weights2[in2], shared)
-    structure(list(summary = summary, results = results, prior = prior,
-                   messages = msgs, meta = list(engine = engines)),
-              class = "coloc_results")
+    list(summary = summary, results = results, prior = prior)
 }

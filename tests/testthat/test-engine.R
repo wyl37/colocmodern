@@ -86,7 +86,7 @@ test_that("combine_abf() prints the posteriors unless quiet", {
 })
 
 ## .coloc_engine(), which compares each signal of trait 1 with each signal of
-## trait 2 and returns a coloc_results.
+## trait 2 and returns a list of summary, results and prior.
 
 ## A matrix of log Bayes factors with one row per signal, named by snp
 lbf <- function(rows, snps) {
@@ -94,7 +94,7 @@ lbf <- function(rows, snps) {
            dimnames = list(NULL, snps))
 }
 engine <- function(bf1, bf2, prior = coloc_prior(), overlap.min = 0.5, trim_by_posterior = TRUE) {
-    .coloc_engine(bf1, bf2, prior, overlap.min, trim_by_posterior, c("external", "external"))
+    .coloc_engine(bf1, bf2, prior, overlap.min, trim_by_posterior)
 }
 ## each snp's posterior of being the shared causal snp under H4, on the
 ## probability scale
@@ -143,10 +143,7 @@ test_that("one pair gives the posteriors and each snp's posterior for H4", {
                  ignore_attr = "names")
     expect_identical(c(s$idx1, s$idx2), c(1L, 1L))
     expect_identical(r$results$snp, snps4)
-    expect_identical(r$results$position, rep(NA_real_, 4))
     expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(l1, l2))
-    expect_identical(r$messages, character(0))
-    expect_identical(r$meta, list(engine = c("external", "external")))
     expect_identical(r$prior, prior)
 })
 
@@ -177,7 +174,7 @@ test_that("the pairs go in the order of idx1, then idx2", {
     r <- engine(bf1, bf2)
     expect_identical(r$summary$idx1, rep(1:2, each = 3))
     expect_identical(r$summary$idx2, rep(1:3, times = 2))
-    expect_identical(names(r$results), c("snp", "position", paste0("SNP.PP.H4.row", 1:6)))
+    expect_identical(names(r$results), c("snp", paste0("SNP.PP.H4.row", 1:6)))
     expect_equal(r$results$SNP.PP.H4.row4, enumerate_col(rev(l1), l2))
 })
 
@@ -197,7 +194,6 @@ test_that("a pair is trimmed when less than overlap.min of a signal's posterior 
     expect_true(all(is.na(pp_of(s))))
     expect_identical(r$results$snp, c("s3", "s4"))
     expect_identical(r$results$SNP.PP.H4.row1, c(NA_real_, NA_real_))
-    expect_length(r$messages, 1L)
 })
 
 test_that("the trimming check weighs each snp's posterior by its weight", {
@@ -277,7 +273,6 @@ test_that("ok and trimmed pairs share one result", {
     w <- capture_warnings(r <- engine(bf1, bf2))
     expect_identical(w, paste("2 of 4 signal pair(s) trimmed, as less than overlap.min (0.5)",
                               "of a signal's posterior falls on the shared snps"))
-    expect_identical(r$messages, w)
     expect_identical(r$summary$status, c("ok", "trimmed", "ok", "trimmed"))
     expect_equal(r$results$SNP.PP.H4.row1, enumerate_col(l1, l2))
     expect_equal(r$results$SNP.PP.H4.row3, enumerate_col(rev(l1), l2))

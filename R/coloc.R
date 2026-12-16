@@ -2,8 +2,9 @@
 ## coloc(), which compares two traits' fine-mapping with .coloc_engine(). It
 ## takes two coloc_finemaps, or two coloc_datasets, which it fine-maps first.
 ## Around the engine it checks its inputs, lines each trait's weights up with
-## its snps, caps the prior in a large region, and fills in what the engine
-## doesn't know: each signal's idx, and the snps' positions.
+## its snps, caps the prior in a large region, and adds what the engine
+## doesn't know: each signal's idx, the snps' positions, the warnings, and how
+## each trait was fine-mapped.
 ## ---------------------------------------------------------------------------
 
 ##' Colocalisation of two traits
@@ -137,7 +138,8 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
                   overlap.min = 0.5, trim_by_posterior = TRUE) {
     engine <- match.arg(engine)
     fail <- function(...) stop(..., call. = FALSE)
-    ## every warning from here on is given, and kept in $messages too
+    ## the handler keeps the text of every warning given inside the braces, for
+    ## $messages, and the user still sees the warning
     msgs <- character(0)
     res <- withCallingHandlers(warning = function(w) msgs <<- c(msgs, conditionMessage(w)), {
         if (!inherits(prior, "coloc_prior"))
@@ -180,20 +182,18 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
             prior$p12 <- top
         }
 
-        res <- .coloc_engine(x1$bf, x2$bf, prior, overlap.min, trim_by_posterior,
-                             c(x1$engine, x2$engine))
+        res <- .coloc_engine(x1$bf, x2$bf, prior, overlap.min, trim_by_posterior)
 
-        ## the engine numbers each trait's signals by their rows in bf. set()
-        ## changes a column in place: [[<- on a data.table copies it, and a
-        ## later := on the copy warns
-        data.table::set(res$summary, j = "idx1", value = x1$idx[res$summary$idx1])
-        data.table::set(res$summary, j = "idx2", value = x2$idx[res$summary$idx2])
-        data.table::set(res$results, j = "position",
-                        value = .shared_positions(res$results$snp, x1, x2))
+        ## the engine numbers each trait's signals by their rows in bf
+        res$summary$idx1 <- x1$idx[res$summary$idx1]
+        res$summary$idx2 <- x2$idx[res$summary$idx2]
+        res$results$position <- .shared_positions(res$results$snp, x1, x2)
+        data.table::setcolorder(res$results, c("snp", "position"))
         res
     })
-    res$messages <- msgs
-    res
+    structure(list(summary = res$summary, results = res$results, prior = res$prior,
+                   messages = msgs, meta = list(engine = c(x1$engine, x2$engine))),
+              class = "coloc_results")
 }
 
 ## finemap() on dataset k, with "dataset k: " at the start of its errors and

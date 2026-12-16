@@ -31,13 +31,15 @@ refusal <- function(expr) {
 
 test_that("two coloc_finemaps give the engine's result, with idx1 and idx2 mapped to each $idx", {
     res <- coloc(x1, x2)
-    eng <- .coloc_engine(bf1, bf2, coloc_prior(), 0.5, TRUE, c("external", "external"))
+    eng <- .coloc_engine(bf1, bf2, coloc_prior(), 0.5, TRUE)
     expect_s3_class(res, "coloc_results")
     expect_identical(res$summary$idx1, c(2L, 5L))
     expect_identical(res$summary$idx2, c(3L, 3L))
     for (nm in setdiff(names(eng$summary), c("idx1", "idx2")))
         expect_identical(res$summary[[nm]], eng$summary[[nm]], label = nm)
-    expect_equal(as.data.frame(res$results), as.data.frame(eng$results))
+    expect_identical(names(res$results), c("snp", "position", "SNP.PP.H4.row1", "SNP.PP.H4.row2"))
+    for (nm in names(eng$results))
+        expect_identical(res$results[[nm]], eng$results[[nm]], label = nm)
     expect_identical(res$meta, list(engine = c("external", "external")))
     expect_identical(res$messages, character(0))
 })
