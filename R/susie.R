@@ -41,8 +41,8 @@ run_susie <- function(d, max_iter = 10000, ...) {
     if (!isTRUE(fit$converged))
         ## format() keeps a count such as 100000 from printing as 1e+05
         stop("susie_rss() did not converge in ", format(max_iter, scientific = FALSE),
-             if (max_iter == 1) " iteration" else " iterations",
-             "; give a larger max_iter, and please check the allele alignment between z and LD, ",
+             " iteration(s); give a larger max_iter, ",
+             "and please check the allele alignment between z and LD, ",
              "for example with check_alignment()", call. = FALSE)
     fit
 }

@@ -229,7 +229,7 @@ cases <- list(
                  d$beta <- d$beta[-1]
                  d
              }),
-             error = "dataset 1: snp has 500 values but beta has 499"),
+             error = "dataset 1: snp has 500 value(s) but beta has 499"),
     "N is a single number" =
         list(d = local({
                  d <- D1
@@ -401,7 +401,7 @@ cases <- list(
                  d$LD <- d$LD[, -1]
                  d
              }),
-             error = "dataset 1: LD must be square, but it has 500 rows and 499 columns"),
+             error = "dataset 1: LD must be square, but it has 500 row(s) and 499 column(s)"),
     "LD's row and column names are the same" =
         list(d = local({
                  d <- D1
@@ -530,7 +530,7 @@ cases <- list(
                  d$z <- d$z[-1]
                  d
              }),
-             error = "dataset 1: snp has 500 values but z has 499"),
+             error = "dataset 1: snp has 500 value(s) but z has 499"),
     "wakefield: z's values are not read" =
         list(args = wakefield, d = local({
                  d <- to_pvalues(D1)
@@ -543,7 +543,7 @@ cases <- list(
                  d$z <- rep(1, length(d$snp) - 1)
                  d
              }),
-             error = "dataset 1: snp has 500 values but z has 499"),
+             error = "dataset 1: snp has 500 value(s) but z has 499"),
     "with no engine, a dataset with only what SuSiE reads passes" =
         list(d = z1),
     "with no engine, the warning for a dataset without beta or p-values comes from z" =
@@ -702,7 +702,7 @@ cases <- list(
                  d$z <- d$z[-1]
                  d
              }),
-             error = "dataset 1: snp has 500 values but z has 499"),
+             error = "dataset 1: snp has 500 value(s) but z has 499"),
     "susie: with z, beta is not read" =
         list(args = susie, d = local({
                  d <- D1
@@ -823,7 +823,7 @@ cases <- list(
                  d$LD <- d$LD[, -1]
                  d
              }),
-             error = "dataset 1: LD must be square, but it has 500 rows and 499 columns"))
+             error = "dataset 1: LD must be square, but it has 500 row(s) and 499 column(s)"))
 
 for (what in names(cases)) {
     test_that(paste0("check_dataset(): ", what), {

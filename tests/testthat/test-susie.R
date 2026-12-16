@@ -64,7 +64,7 @@ test_that("with no credible set, bf has no rows and idx is empty", {
     expect_identical(dim(f$bf), c(0L, length(d3$snp)))
     expect_identical(f$idx, integer(0))
     expect_identical(capture.output(print(f)),
-                     c("coloc finemap: susie, 0 signals, 500 snps", "  no signals"))
+                     c("coloc finemap: susie, 0 signal(s), 500 snp(s)", "  no signals"))
 })
 
 test_that("a fit with a null column keeps it last in bf, and not in snps", {
@@ -134,14 +134,14 @@ test_that("SuSiE stops when it doesn't converge in max_iter iterations", {
     expect_warning(e <- expect_error(finemap(D3, engine = "susie", max_iter = 2)),
                    "IBSS algorithm did not converge in 2 iterations")
     expect_identical(conditionMessage(e),
-                     paste0("susie_rss() did not converge in 2 iterations; give a larger max_iter, ",
+                     paste0("susie_rss() did not converge in 2 iteration(s); give a larger max_iter, ",
                             "and please check the allele alignment between z and LD, ",
                             "for example with check_alignment()"))
     expect_null(conditionCall(e))
     expect_warning(e <- expect_error(finemap(D3, engine = "susie", max_iter = 1)),
                    "IBSS algorithm did not converge in 1 iteration")
     expect_identical(conditionMessage(e),
-                     paste0("susie_rss() did not converge in 1 iteration; give a larger max_iter, ",
+                     paste0("susie_rss() did not converge in 1 iteration(s); give a larger max_iter, ",
                             "and please check the allele alignment between z and LD, ",
                             "for example with check_alignment()"))
     ## a run that converges says nothing
@@ -153,7 +153,7 @@ test_that("the message gives a large count of iterations in full", {
     local_mocked_bindings(susie_rss = function(...) list(converged = FALSE), .package = "susieR")
     e <- expect_error(finemap(D3, engine = "susie", max_iter = 100000))
     expect_identical(conditionMessage(e),
-                     paste0("susie_rss() did not converge in 100000 iterations; give a larger max_iter, ",
+                     paste0("susie_rss() did not converge in 100000 iteration(s); give a larger max_iter, ",
                             "and please check the allele alignment between z and LD, ",
                             "for example with check_alignment()"))
 })
@@ -195,5 +195,5 @@ test_that("as_coloc_finemap() refuses a SuSiE fit without snp ids or snps, and i
     expect_identical(conditionMessage(e), "the SuSiE fit has no snp ids; give them in snps")
     expect_null(conditionCall(e))
     e <- expect_error(as_coloc_finemap(fit3, idx = 1:2))
-    expect_identical(conditionMessage(e), "unused argument: idx")
+    expect_identical(conditionMessage(e), "unused argument(s): idx")
 })

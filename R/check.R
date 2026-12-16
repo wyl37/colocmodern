@@ -130,8 +130,7 @@ check_dataset <- function(d,
     ## each per-snp element has as many values as snp
     for (v in intersect(.per_snp_items, nd))
         if (length(d[[v]]) != length(d$snp))
-            fail("snp has ", length(d$snp), if (length(d$snp) == 1L) " value" else " values",
-                 " but ", v, " has ", length(d[[v]]))
+            fail("snp has ", length(d$snp), " value(s) but ", v, " has ", length(d[[v]]))
 
     ## 2. The values of the elements in `read`, which are what the engine
     ## reads and what req names. The engine's entry stops when an element it
@@ -179,8 +178,8 @@ check_dataset <- function(d,
         if (length(dim(d$LD)) < 2L)
             fail("LD must be a matrix")
         if (nrow(d$LD) != ncol(d$LD))
-            fail("LD must be square, but it has ", nrow(d$LD), ngettext(nrow(d$LD), " row", " rows"),
-                 " and ", ncol(d$LD), ngettext(ncol(d$LD), " column", " columns"))
+            fail("LD must be square, but it has ", nrow(d$LD), " row(s) and ",
+                 ncol(d$LD), " column(s)")
         if (!identical(colnames(d$LD), rownames(d$LD)))
             fail("LD rownames != colnames")
         if (length(setdiff(d$snp, colnames(d$LD))))
