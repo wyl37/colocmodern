@@ -30,10 +30,10 @@
 ##' Each trait needs a signal to compare. With `engine = "susie"`, when SuSiE
 ##' finds no credible set in a dataset, `coloc()` warns and fine-maps that
 ##' dataset again with `"wakefield"`, which gives every dataset one signal.
-##' `$meta` then gives that trait's engine as `"wakefield"`. When the dataset
-##' lacks what Wakefield's ABF needs, `coloc()` stops. It also stops when a
-##' `coloc_finemap` has no signal, so choose yourself how to fine-map that
-##' trait.
+##' That trait's engine in `$meta` is then `"susie with wakefield fallback"`.
+##' When the dataset lacks what Wakefield's ABF needs, `coloc()` stops. It also
+##' stops when a `coloc_finemap` has no signal, so choose yourself how to
+##' fine-map that trait.
 ##'
 ##' The two traits are matched by snp id alone, and only the snps both have
 ##' are compared. Two traits that share no snp are an error, as their datasets
@@ -155,10 +155,30 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
             fail("trim_by_posterior must be TRUE or FALSE")
 
         if (inherits(x1, "coloc_dataset") && inherits(x2, "coloc_dataset")) {
-            x1 <- .finemap_dataset(x1, engine, 1)
-            x2 <- .finemap_dataset(x2, engine, 2)
+            ## finemap() checks each dataset too, but doesn't say which one is wrong
+            check_dataset(x1, 1, engine = engine)
+            check_dataset(x2, 2, engine = engine)
+            d1 <- x1
+            d2 <- x2
+            x1 <- finemap(d1, engine = engine)
+            x2 <- finemap(d2, engine = engine)
+            engines <- c(engine, engine)
+            if (nrow(x1$bf) == 0 && engine != "wakefield") {
+                warning("dataset 1: fine mapping with engine ", engine, " failed to find any ",
+                        "credible sets. re-doing with wakefield", call. = FALSE)
+                x1 <- finemap(d1, engine = "wakefield")
+                engines[1] <- paste(engine, "with wakefield fallback")
+            }
+            if (nrow(x2$bf) == 0 && engine != "wakefield") {
+                warning("dataset 2: fine mapping with engine ", engine, " failed to find any ",
+                        "credible sets. re-doing with wakefield", call. = FALSE)
+                x2 <- finemap(d2, engine = "wakefield")
+                engines[2] <- paste(engine, "with wakefield fallback")
+            }
         } else if (!inherits(x1, "coloc_finemap") || !inherits(x2, "coloc_finemap"))
             stop("x1 and x2 must be two coloc_datasets or two coloc_finemaps", call. = FALSE)
+        else
+            engines <- c(x1$engine, x2$engine)
         validate_coloc_finemap(x1)
         validate_coloc_finemap(x2)
         for (k in 1:2) {
@@ -192,33 +212,8 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
         res
     })
     structure(list(summary = res$summary, results = res$results, prior = res$prior,
-                   messages = msgs, meta = list(engine = c(x1$engine, x2$engine))),
+                   messages = msgs, meta = list(engine = engines)),
               class = "coloc_results")
-}
-
-## finemap() on dataset k, with "dataset k: " at the start of its errors and
-## warnings. When SuSiE finds no credible set, dataset k is fine-mapped again
-## with Wakefield's ABF, which gives every dataset one signal
-.finemap_dataset <- function(x, engine, k) {
-    at <- paste0("dataset ", k, ": ")
-    withCallingHandlers(
-        tryCatch({
-            f <- finemap(x, engine = engine)
-            ## only SuSiE gives no rows
-            if (!nrow(f$bf)) {
-                warning("SuSiE found no credible set, so coloc() fine-maps this dataset with ",
-                        "Wakefield's ABF instead", call. = FALSE)
-                f <- tryCatch(finemap(x, engine = "wakefield"), error = function(e)
-                    stop("SuSiE found no credible set, so coloc() tried Wakefield's ABF, which ",
-                         "can't fine-map this dataset: ", conditionMessage(e), call. = FALSE))
-            }
-            f
-        }, error = function(e) stop(at, conditionMessage(e), call. = FALSE)),
-        warning = function(w) {
-            warning(at, conditionMessage(w), call. = FALSE)
-            invokeRestart("muffleWarning")
-        }
-    )
 }
 
 ## Trait k's weights in the order of its snps. Named weights are matched by

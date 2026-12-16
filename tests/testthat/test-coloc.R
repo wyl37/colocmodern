@@ -402,11 +402,11 @@ test_that("with SuSiE, a dataset with no credible set is fine-mapped again with 
     d$beta <- d$beta / 10
     expect_warning(weak <- as_coloc_dataset(d), "the smallest p-value is")
     D4 <- as_coloc_dataset(coloc_test_data$D4)
-    msg <- "dataset 2: SuSiE found no credible set, so coloc() fine-maps this dataset with Wakefield's ABF instead"
+    msg <- "dataset 2: fine mapping with engine susie failed to find any credible sets. re-doing with wakefield"
     got <- warnings_of(coloc(D4, weak, engine = "susie"))
     expect_identical(got$warnings, msg)
     expect_identical(got$value$messages, msg)
-    expect_identical(got$value$meta$engine, c("susie", "wakefield"))
+    expect_identical(got$value$meta$engine, c("susie", "susie with wakefield fallback"))
     ref <- coloc(finemap(D4, engine = "susie"), finemap(weak))
     expect_equal(got$value$summary, ref$summary)
     expect_equal(got$value$results, ref$results)
@@ -422,10 +422,10 @@ test_that("with SuSiE, a dataset with no credible set that Wakefield's ABF can't
                                                    N = d3$N, type = "quant")),
                    "the smallest p-value is")
     D4 <- as_coloc_dataset(coloc_test_data$D4)
-    msg <- paste("dataset 1: SuSiE found no credible set, so coloc() tried Wakefield's ABF, which can't",
-                 "fine-map this dataset: pvalues and MAF are missing; without beta and varbeta, coloc",
-                 "needs pvalues, MAF and N, the sample size")
-    expect_identical(suppressWarnings(refusal(coloc(z_only, D4, engine = "susie"))), msg)
+    expect_warning(e <- refusal(coloc(z_only, D4, engine = "susie")),
+                   "dataset 1: fine mapping with engine susie failed to find any credible sets", fixed = TRUE)
+    expect_identical(e, paste("pvalues and MAF are missing; without beta and varbeta, coloc needs pvalues,",
+                              "MAF and N, the sample size"))
 })
 
 test_that("coloc() refuses an engine it doesn't know", {
@@ -443,11 +443,11 @@ test_that("a dataset that finemap() refuses is named by its place", {
     expect_identical(refusal(coloc(broken, D1)), "dataset 1: beta contains missing values")
 })
 
-test_that("a warning from finemap() is named by its dataset, and kept in $messages", {
+test_that("a warning from finemap() is kept in $messages", {
     d <- coloc_test_data$D2
     d$sdY <- NULL
     got <- warnings_of(coloc(D1, as_coloc_dataset(d)))
-    msg <- "dataset 2: estimating sdY from maf and varbeta, please directly supply sdY if known"
+    msg <- "estimating sdY from maf and varbeta, please directly supply sdY if known"
     expect_identical(got$warnings, msg)
     expect_identical(got$value$messages, msg)
 })

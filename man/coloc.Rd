@@ -94,10 +94,10 @@ call \code{\link[=finemap]{finemap()}} yourself and give \code{coloc()} the two 
 Each trait needs a signal to compare. With \code{engine = "susie"}, when SuSiE
 finds no credible set in a dataset, \code{coloc()} warns and fine-maps that
 dataset again with \code{"wakefield"}, which gives every dataset one signal.
-\verb{$meta} then gives that trait's engine as \code{"wakefield"}. When the dataset
-lacks what Wakefield's ABF needs, \code{coloc()} stops. It also stops when a
-\code{coloc_finemap} has no signal, so choose yourself how to fine-map that
-trait.
+That trait's engine in \verb{$meta} is then \code{"susie with wakefield fallback"}.
+When the dataset lacks what Wakefield's ABF needs, \code{coloc()} stops. It also
+stops when a \code{coloc_finemap} has no signal, so choose yourself how to
+fine-map that trait.
 
 The two traits are matched by snp id alone, and only the snps both have
 are compared. Two traits that share no snp are an error, as their datasets
