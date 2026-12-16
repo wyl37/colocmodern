@@ -410,6 +410,10 @@ test_that("with SuSiE, a dataset with no credible set is fine-mapped again with 
     ref <- coloc(finemap(D4, engine = "susie"), finemap(weak))
     expect_equal(got$value$summary, ref$summary)
     expect_equal(got$value$results, ref$results)
+    ## both datasets
+    got <- warnings_of(coloc(weak, weak, engine = "susie"))
+    expect_identical(got$warnings, c(sub("dataset 2", "dataset 1", msg), msg))
+    expect_identical(got$value$meta$engine, rep("susie with wakefield fallback", 2))
 })
 
 test_that("with SuSiE, a dataset with no credible set that Wakefield's ABF can't fine-map is refused", {
