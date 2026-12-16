@@ -40,7 +40,7 @@ logdiff <- function(x,y) {
 ##' snps' priors: the weights are scaled to average 1 over the snps. With s1
 ##' and s2 a snp's scaled weights, its priors are p1 * s1 for trait 1,
 ##' p2 * s2 for trait 2, and p12 * s1 * s2 for both.
-##' @title combine_abf
+##' @title combine_bf
 ##' @param l1 log Bayes factors for trait 1, one per snp
 ##' @param l2 log Bayes factors for trait 2, for the same snps in the same
 ##'     order
@@ -53,15 +53,12 @@ logdiff <- function(x,y) {
 ##' @return named numeric vector of posterior probabilities
 ##' @author Claudia Giambartolomei, Chris Wallace, Jeffrey Pullin
 ##' @noRd
-combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
-                        quiet = FALSE) {
+combine_bf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
+                       quiet = FALSE) {
     Q <- length(l1)
-    ## not checked here, as the lengths always match. coloc() lines up each
-    ## trait's weights with its snps, and .coloc_engine() passes l1, l2 and
-    ## the weights cut to the same shared snps
-    ## stopifnot(length(l2) == Q,
-    ##           is.null(weights1) || length(weights1) == Q,
-    ##           is.null(weights2) || length(weights2) == Q)
+    stopifnot(length(l2) == Q,
+              is.null(weights1) || length(weights1) == Q,
+              is.null(weights2) || length(weights2) == Q)
     ## each weight, scaled to average 1 over the snps, enters as a log offset
     ## to its snp's log Bayes factor; without weights the offset is 0. The
     ## scaling is on the log scale, as the sum of large weights can overflow
@@ -177,7 +174,7 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         l2 <- bf2[j[k], in2]
         hit1[k] <- shared[which.max(l1)]
         hit2[k] <- shared[which.max(l2)]
-        pp[k, ] <- combine_abf(l1, l2, prior$p1, prior$p2, prior$p12, v1, v2, quiet = TRUE)
+        pp[k, ] <- combine_bf(l1, l2, prior$p1, prior$p2, prior$p12, v1, v2, quiet = TRUE)
         lsum <- l1 + l2 + lw
         cols[[k]] <- unname(exp(lsum - logsum(lsum)))
     }
