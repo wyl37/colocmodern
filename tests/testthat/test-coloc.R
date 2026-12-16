@@ -276,14 +276,14 @@ test_that("position comes from trait 1, or from trait 2 where trait 1 has none",
 
 test_that("coloc() refuses a position that is not a number", {
     expect_identical(refusal(coloc(with_snps(bf1, position = as.character(1:5)), x2)),
-                     "trait 1: position must be numbers; it is a character vector")
+                     "trait 1: position must be numeric; it is a character vector")
     expect_identical(refusal(coloc(x1, with_snps(bf2, position = factor(1:5)))),
-                     "trait 2: position must be numbers; it is a factor")
+                     "trait 2: position must be numeric; it is a factor")
     ## finemap() doesn't check position, so it passes a bad one on
     broken <- D2
     broken$position <- as.character(broken$position)
     expect_identical(refusal(coloc(D1, broken)),
-                     "trait 2: position must be numbers; it is a character vector")
+                     "trait 2: position must be numeric; it is a character vector")
 })
 
 test_that("positions that differ between the traits give a warning, and trait 1's are kept", {
@@ -291,7 +291,7 @@ test_that("positions that differ between the traits give a warning, and trait 1'
     moved <- pos + c(0, 1e6, 0, 1e6, 0)
     got <- warnings_of(coloc(with_snps(bf1, position = pos), with_snps(bf2, position = moved)))
     msg <- paste("position differs between the two traits at 2 of 5 shared snps",
-                 "(first: s2, 200 in trait 1 and 1000200 in trait 2); $results uses trait 1's.",
+                 "(first: s2, 200 in trait 1 and 1000200 in trait 2); $results keeps the positions of trait 1.",
                  "The two datasets may use different genome builds")
     expect_identical(got$warnings, msg)
     expect_identical(got$value$messages, msg)

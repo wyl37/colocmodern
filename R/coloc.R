@@ -184,7 +184,7 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
         for (k in 1:2) {
             pos <- (if (k == 1L) x1 else x2)$snps[["position"]]
             if (!is.null(pos) && !is.numeric(pos))
-                fail("trait ", k, ": position must be numbers; it is ", .what_is(pos))
+                fail("trait ", k, ": position must be numeric; it is ", .what_is(pos))
         }
 
         ## [<- with list() keeps an element that is NULL, where $<- would drop it
@@ -266,7 +266,7 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
         shown <- function(v) format(v, scientific = FALSE, trim = TRUE)
         warning("position differs between the two traits at ", length(differ), " of ",
                 length(snp), " shared snps (first: ", snp[i], ", ", shown(pos1[i]), " in trait 1 and ",
-                shown(pos2[i]), " in trait 2); $results uses trait 1's. ",
+                shown(pos2[i]), " in trait 2); $results keeps the positions of trait 1. ",
                 "The two datasets may use different genome builds", call. = FALSE)
     }
     gap <- is.na(pos1)
