@@ -43,31 +43,27 @@ test_that("two coloc_finemaps give the engine's result, with idx1 and idx2 mappe
 })
 
 test_that("coloc() refuses two inputs of different classes, or an input of another class", {
-    expect_identical(refusal(coloc(D1, x2)),
-                     "x1 is a coloc_dataset and x2 a coloc_finemap; coloc() takes two coloc_finemaps, or two coloc_datasets")
-    expect_identical(refusal(coloc(x1, D2)),
-                     "x1 is a coloc_finemap and x2 a coloc_dataset; coloc() takes two coloc_finemaps, or two coloc_datasets")
-    takes <- paste("coloc() takes two coloc_finemaps, made with finemap() or as_coloc_finemap(),",
-                   "or two coloc_datasets, made with coloc_dataset() or as_coloc_dataset()")
-    expect_identical(refusal(coloc(bf1, x2)), paste0("x1 is a numeric matrix; ", takes))
-    expect_identical(refusal(coloc(D1, coloc_test_data$D2)), paste0("x2 is a list; ", takes))
-    expect_identical(refusal(coloc(NULL, NULL)), paste0("x1 is NULL; ", takes))
+    msg <- "x1 and x2 must be two coloc_datasets or two coloc_finemaps"
+    expect_identical(refusal(coloc(D1, x2)), msg)
+    expect_identical(refusal(coloc(x1, D2)), msg)
+    expect_identical(refusal(coloc(bf1, x2)), msg)
+    expect_identical(refusal(coloc(D1, coloc_test_data$D2)), msg)
+    expect_identical(refusal(coloc(NULL, NULL)), msg)
 })
 
-test_that("an edited coloc_finemap that breaks a rule is refused, named by its place", {
+test_that("an edited coloc_finemap that breaks a rule is refused", {
     edited <- x2
     edited$snps$snp[1] <- "zz"
     expect_identical(refusal(coloc(x1, edited)),
-                     "finemap 2: snps$snp must be the column names of bf, in the same order, without null")
+                     "snps$snp must be the column names of bf, in the same order, without null")
     edited <- x1
     edited$idx <- 1L
-    expect_identical(refusal(coloc(edited, x2)), "finemap 1: idx has 1 value but bf has 2 rows")
+    expect_identical(refusal(coloc(edited, x2)), "idx has 1 value but bf has 2 rows")
 })
 
-test_that("coloc() refuses a coloc_finemap with no signal, named by its place", {
+test_that("coloc() refuses a coloc_finemap with no signal, named by its trait", {
     none <- as_coloc_finemap(bf1[0, , drop = FALSE])
-    msg <- function(k) paste0("finemap ", k, ": bf has no rows, so there is no signal to colocalise; ",
-                              "with SuSiE, this means no credible set")
+    msg <- function(k) paste0("trait ", k, " has no signal; with SuSiE, this means no credible set")
     expect_identical(refusal(coloc(none, x2)), msg(1))
     expect_identical(refusal(coloc(x1, none)), msg(2))
 })
@@ -278,14 +274,14 @@ test_that("position comes from trait 1, or from trait 2 where trait 1 has none",
 
 test_that("coloc() refuses a position that is not a number", {
     expect_identical(refusal(coloc(with_snps(bf1, position = as.character(1:5)), x2)),
-                     "finemap 1: position must be numbers; it is a character vector")
+                     "trait 1: position must be numbers; it is a character vector")
     expect_identical(refusal(coloc(x1, with_snps(bf2, position = factor(1:5)))),
-                     "finemap 2: position must be numbers; it is a factor")
+                     "trait 2: position must be numbers; it is a factor")
     ## finemap() doesn't check position, so it passes a bad one on
     broken <- D2
     broken$position <- as.character(broken$position)
     expect_identical(refusal(coloc(D1, broken)),
-                     "dataset 2: position must be numbers; it is a character vector")
+                     "trait 2: position must be numbers; it is a character vector")
 })
 
 test_that("positions that differ between the traits give a warning, and trait 1's are kept", {
@@ -434,13 +430,8 @@ test_that("coloc() refuses an engine it doesn't know", {
     expect_error(coloc(D1, D2, engine = "abf"), "'arg' should be one of")
 })
 
-test_that("engine given with two coloc_finemaps gives a warning, kept in $messages", {
-    msg <- "engine applies only to two coloc_datasets; it is ignored for two coloc_finemaps"
-    got <- warnings_of(coloc(x1, x2, engine = "susie"))
-    expect_identical(got$warnings, msg)
-    expect_identical(got$value$messages, msg)
-    ## the default, given by name, too
-    expect_identical(warnings_of(coloc(x1, x2, engine = "wakefield"))$warnings, msg)
+test_that("engine given with two coloc_finemaps is ignored", {
+    expect_identical(coloc(x1, x2, engine = "susie"), coloc(x1, x2))
 })
 
 test_that("a dataset that finemap() refuses is named by its place", {

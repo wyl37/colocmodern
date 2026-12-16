@@ -20,7 +20,7 @@ coloc(
 
 \item{engine}{the fine-mapping method for two datasets, \code{"wakefield"} or
 \code{"susie"}, as in \code{\link[=finemap]{finemap()}}. Given with two \code{coloc_finemap}s, it is
-ignored, with a warning}
+ignored}
 
 \item{prior}{the prior probabilities, made with \code{\link[=coloc_prior]{coloc_prior()}}}
 

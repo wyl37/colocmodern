@@ -62,7 +62,7 @@
 ##' @param x2 trait 2, of the same class as `x1`
 ##' @param engine the fine-mapping method for two datasets, `"wakefield"` or
 ##'   `"susie"`, as in [finemap()]. Given with two `coloc_finemap`s, it is
-##'   ignored, with a warning
+##'   ignored
 ##' @param prior the prior probabilities, made with [coloc_prior()]
 ##' @param overlap.min the smallest proportion of each signal's posterior that
 ##'   must fall on the snps both traits share for the pair to be compared, a
@@ -135,7 +135,6 @@
 ##' }
 coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(),
                   overlap.min = 0.5, trim_by_posterior = TRUE) {
-    engine_given <- !missing(engine)
     engine <- match.arg(engine)
     fail <- function(...) stop(..., call. = FALSE)
     ## every warning from here on is given, and kept in $messages too
@@ -153,38 +152,17 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
             is.na(trim_by_posterior))
             fail("trim_by_posterior must be TRUE or FALSE")
 
-        kind <- c(.coloc_kind(x1), .coloc_kind(x2))
-        for (k in 1:2)
-            if (is.na(kind[k]))
-                fail("x", k, " is ", .what_is(if (k == 1L) x1 else x2), "; coloc() takes two ",
-                     "coloc_finemaps, made with finemap() or as_coloc_finemap(), or two ",
-                     "coloc_datasets, made with coloc_dataset() or as_coloc_dataset()")
-        if (kind[1] != kind[2])
-            fail("x1 is a ", kind[1], " and x2 a ", kind[2],
-                 "; coloc() takes two coloc_finemaps, or two coloc_datasets")
-
-        if (kind[1] == "coloc_dataset") {
-            x1 <- .finemap_dataset(x1, engine, 1L)
-            x2 <- .finemap_dataset(x2, engine, 2L)
-        } else {
-            if (engine_given)
-                warning("engine applies only to two coloc_datasets; ",
-                        "it is ignored for two coloc_finemaps", call. = FALSE)
-            ## a coloc_finemap edited with $<- keeps its class
-            for (k in 1:2) {
-                x <- if (k == 1L) x1 else x2
-                tryCatch(validate_coloc_finemap(x), error = function(e)
-                    fail("finemap ", k, ": ", conditionMessage(e)))
-                if (!nrow(x$bf))
-                    fail("finemap ", k, ": bf has no rows, so there is no signal to colocalise; ",
-                         "with SuSiE, this means no credible set")
-            }
-        }
+        if (inherits(x1, "coloc_dataset") && inherits(x2, "coloc_dataset")) {
+            x1 <- .finemap_dataset(x1, engine, 1)
+            x2 <- .finemap_dataset(x2, engine, 2)
+        } else if (!inherits(x1, "coloc_finemap") || !inherits(x2, "coloc_finemap"))
+            stop("x1 and x2 must be two coloc_datasets or two coloc_finemaps", call. = FALSE)
+        validate_coloc_finemap(x1)
+        validate_coloc_finemap(x2)
         for (k in 1:2) {
             pos <- (if (k == 1L) x1 else x2)$snps[["position"]]
             if (!is.null(pos) && !is.numeric(pos))
-                fail(sub("coloc_", "", kind[k]), " ", k, ": position must be numbers; it is ",
-                     .what_is(pos))
+                fail("trait ", k, ": position must be numbers; it is ", .what_is(pos))
         }
 
         ## [<- with list() keeps an element that is NULL, where $<- would drop it
@@ -216,16 +194,6 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
     })
     res$messages <- msgs
     res
-}
-
-## "coloc_finemap", "coloc_dataset", or NA for anything else
-.coloc_kind <- function(x) {
-    if (inherits(x, "coloc_finemap"))
-        "coloc_finemap"
-    else if (inherits(x, "coloc_dataset"))
-        "coloc_dataset"
-    else
-        NA_character_
 }
 
 ## finemap() on dataset k, with "dataset k: " at the start of its errors and

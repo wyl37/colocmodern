@@ -110,8 +110,8 @@ test_that("the engine stops for an input of the wrong class, a trait with no sig
     bf <- lbf(list(l1), snps4)
     expect_error(engine(bf[1, ], bf), "is.matrix(bf1) is not TRUE", fixed = TRUE)
     expect_error(engine(bf, as.data.frame(bf)), "is.matrix(bf2) is not TRUE", fixed = TRUE)
-    expect_error(engine(bf[0, , drop = FALSE], bf), "nrow(bf1) > 0 is not TRUE", fixed = TRUE)
-    expect_error(engine(bf, bf[0, , drop = FALSE]), "nrow(bf2) > 0 is not TRUE", fixed = TRUE)
+    expect_error(engine(bf[0, , drop = FALSE], bf), "trait 1 has no signal", fixed = TRUE)
+    expect_error(engine(bf, bf[0, , drop = FALSE]), "trait 2 has no signal", fixed = TRUE)
     expect_error(engine(unname(bf), bf), "!is.null(colnames(bf1)) is not TRUE", fixed = TRUE)
     expect_error(engine(bf, unname(bf)), "!is.null(colnames(bf2)) is not TRUE", fixed = TRUE)
     expect_error(engine(bf, bf, prior = unclass(coloc_prior())),

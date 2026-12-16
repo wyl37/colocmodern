@@ -100,10 +100,14 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
 ## ---------------------------------------------------------------------------
 
 .coloc_engine <- function(bf1, bf2, prior, overlap.min, trim_by_posterior, engines) {
-    stopifnot(is.matrix(bf1), nrow(bf1) > 0, !is.null(colnames(bf1)),
-              is.matrix(bf2), nrow(bf2) > 0, !is.null(colnames(bf2)),
+    stopifnot(is.matrix(bf1), !is.null(colnames(bf1)),
+              is.matrix(bf2), !is.null(colnames(bf2)),
               inherits(prior, "coloc_prior"), is.numeric(overlap.min),
               is.logical(trim_by_posterior))
+    empty <- which(c(nrow(bf1), nrow(bf2)) == 0)
+    if (length(empty))
+        stop("trait ", empty[1], " has no signal; with SuSiE, this means no credible set",
+             call. = FALSE)
     msgs <- character(0)
     ## each message is a warning, and is kept in $messages too, so a loop over
     ## many regions can read what happened without catching warnings
