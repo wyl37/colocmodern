@@ -188,7 +188,7 @@ test_that("a pair is trimmed when less than overlap.min of a signal's posterior 
     prop <- 2 / (exp(3) + 3)
     expect_no_warning(engine(bf1, bf2, overlap.min = prop - 1e-9))
     expect_warning(r <- engine(bf1, bf2, overlap.min = prop + 1e-9),
-                   "1 of 1 signal pair was trimmed")
+                   "1 of 1 signal pair(s) trimmed", fixed = TRUE)
     s <- r$summary
     expect_identical(s$status, "trimmed")
     expect_identical(s$nsnps, 2L)
@@ -275,7 +275,7 @@ test_that("ok and trimmed pairs share one result", {
     bf1 <- lbf(list(l1, rev(l1)), snps4)
     bf2 <- lbf(list(c(l2, 0), c(0, 0, 0, 0, 8)), c(snps4, "s9"))
     w <- capture_warnings(r <- engine(bf1, bf2))
-    expect_identical(w, paste("2 of 4 signal pairs were trimmed, as less than overlap.min (0.5)",
+    expect_identical(w, paste("2 of 4 signal pair(s) trimmed, as less than overlap.min (0.5)",
                               "of a signal's posterior falls on the shared snps"))
     expect_identical(r$messages, w)
     expect_identical(r$summary$status, c("ok", "trimmed", "ok", "trimmed"))

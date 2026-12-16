@@ -8,7 +8,7 @@ print.coloc_results <- function(x, ...) {
     prior <- x[["prior"]]
     n <- nrow(s)
     cat("coloc results: ", paste(x[["meta"]][["engine"]], collapse = " and "), ", ",
-        n, if (n == 1L) " signal pair" else " signal pairs", "\n", sep = "")
+        n, " signal pair(s)\n", sep = "")
     w <- c(!is.null(prior[["weights1"]]), !is.null(prior[["weights2"]]))
     cat("  prior: p1 = ", format(signif(prior[["p1"]], 3)),
         ", p2 = ", format(signif(prior[["p2"]], 3)),

@@ -116,7 +116,6 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
         warning(m, call. = FALSE)
         msgs <<- c(msgs, m)
     }
-    pairs_of <- function(k, n) paste(k, "of", n, if (n == 1L) "signal pair" else "signal pairs")
 
     ## each signal's log Bayes factors less its "null", without the null column
     no_null <- function(bf) {
@@ -191,9 +190,8 @@ combine_abf <- function(l1, l2, p1, p2, p12, weights1 = NULL, weights2 = NULL,
     }
     trimmed <- sum(status == "trimmed")
     if (trimmed)
-        note(pairs_of(trimmed, np), if (trimmed == 1L) " was" else " were",
-             " trimmed, as less than overlap.min (", overlap.min,
-             ") of a signal's posterior falls on the shared snps")
+        note(trimmed, " of ", np, " signal pair(s) trimmed, as less than overlap.min (",
+             overlap.min, ") of a signal's posterior falls on the shared snps")
 
     summary <- data.table::data.table(
         status = status, nsnps = length(shared),

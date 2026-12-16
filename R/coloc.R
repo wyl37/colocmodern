@@ -232,9 +232,9 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
     given <- names(w)
     if (is.null(given)) {
         if (length(w) != length(snps))
-            fail(nm, " has ", length(w), if (length(w) == 1L) " weight" else " weights",
-                 ", but trait ", k, " has ", length(snps), " snps; give one weight per snp, ",
-                 "in the order of the trait's snps, or name each weight by its snp id")
+            fail(nm, " has ", length(w), " weight(s), but trait ", k, " has ", length(snps),
+                 " snps; give one weight per snp, in the order of the trait's snps, ",
+                 "or name each weight by its snp id")
         return(w)
     }
     ## an empty name counts as a name, of no snp

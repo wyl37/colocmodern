@@ -91,17 +91,17 @@ test_that("coloc() refuses a prior with an element it doesn't take", {
     pr <- coloc_prior()
     pr$weight1 <- c(1, 10, 1, 1, 1)
     expect_identical(refusal(coloc(x1, x2, prior = pr)),
-                     "prior has an element it doesn't take: weight1; a prior holds p1, p2, p12, weights1 and weights2")
+                     "prior has element(s) it doesn't take: weight1; a prior holds p1, p2, p12, weights1 and weights2")
     pr <- coloc_prior()
     pr$w1 <- 1
     pr$w2 <- 1
     expect_identical(refusal(coloc(x1, x2, prior = pr)),
-                     "prior has elements it doesn't take: w1, w2; a prior holds p1, p2, p12, weights1 and weights2")
+                     "prior has element(s) it doesn't take: w1, w2; a prior holds p1, p2, p12, weights1 and weights2")
     ## [[<- by position keeps the class, and gives the element no name
     pr <- coloc_prior()
     pr[[6]] <- 1
     expect_identical(refusal(coloc(x1, x2, prior = pr)),
-                     "prior has an element it doesn't take: (unnamed); a prior holds p1, p2, p12, weights1 and weights2")
+                     "prior has element(s) it doesn't take: (unnamed); a prior holds p1, p2, p12, weights1 and weights2")
 })
 
 test_that("coloc() takes overlap.min in (0, 1], and TRUE or FALSE for trim_by_posterior", {
@@ -240,10 +240,10 @@ test_that("coloc() stops when the two traits share no snp", {
 
 test_that("coloc() refuses weights that don't match a trait's snps", {
     expect_identical(refusal(coloc(x1, x2, prior = coloc_prior(weights1 = c(1, 2, 3, 4)))),
-                     paste("weights1 has 4 weights, but trait 1 has 5 snps; give one weight per snp,",
+                     paste("weights1 has 4 weight(s), but trait 1 has 5 snps; give one weight per snp,",
                            "in the order of the trait's snps, or name each weight by its snp id"))
     expect_identical(refusal(coloc(x1, x2, prior = coloc_prior(weights2 = 1))),
-                     paste("weights2 has 1 weight, but trait 2 has 5 snps; give one weight per snp,",
+                     paste("weights2 has 1 weight(s), but trait 2 has 5 snps; give one weight per snp,",
                            "in the order of the trait's snps, or name each weight by its snp id"))
     expect_identical(refusal(coloc(x1, x2, prior = coloc_prior(weights2 = c(s1 = 1, s2 = 1, s3 = 1, s4 = 1, s7x = 1)))),
                      "weights2 names s7x, which is not a snp of trait 2")
@@ -320,7 +320,7 @@ test_that("$messages holds the warnings in the order coloc() gave them", {
     other <- as_coloc_finemap(c(s1 = 1, s2 = 2))
     got <- warnings_of(coloc(g, other, prior = coloc_prior(p1 = 0.01)))
     expect_identical(got$warnings, c("p1 * nsnps >= 1, setting p1=1/(nsnps + 1)",
-                                     paste("1 of 1 signal pair was trimmed, as less than overlap.min (0.5)",
+                                     paste("1 of 1 signal pair(s) trimmed, as less than overlap.min (0.5)",
                                            "of a signal's posterior falls on the shared snps")))
     expect_identical(got$value$messages, got$warnings)
 })
@@ -486,7 +486,7 @@ test_that("coloc() stops for a dataset whose varbeta is far too small", {
 
 test_that("print() shows the engines, the prior, the pairs and the messages", {
     out <- capture.output(print(coloc(x1, x2)))
-    expect_identical(out[1], "coloc results: external and external, 2 signal pairs")
+    expect_identical(out[1], "coloc results: external and external, 2 signal pair(s)")
     expect_identical(out[2], "  prior: p1 = 1e-04, p2 = 1e-04, p12 = 5e-06")
     expect_true(any(grepl("status nsnps", out, fixed = TRUE)))
     expect_true(any(grepl("^1: +ok +5 +s2 +s2", out)))
@@ -508,10 +508,10 @@ test_that("print() says which traits have weights", {
                      "  prior: p1 = 1e-04, p2 = 1e-04, p12 = 5e-06, with weights for both traits")
 })
 
-test_that("print() says when there is one signal pair, and returns its argument invisibly", {
+test_that("print() returns its argument invisibly", {
     res <- coloc(x2, x2)
     out <- capture.output(v <- withVisible(print(res)))
-    expect_identical(out[1], "coloc results: external and external, 1 signal pair")
+    expect_identical(out[1], "coloc results: external and external, 1 signal pair(s)")
     expect_false(v$visible)
     expect_identical(v$value, res)
 })

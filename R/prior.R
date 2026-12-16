@@ -18,8 +18,7 @@ validate_coloc_prior <- function(x, p12_default = FALSE) {
         ## an element set with [[<- by position, such as prior[[6]], has the
         ## name ""
         extra[extra == ""] <- "(unnamed)"
-        fail("prior has ", if (length(extra) == 1L) "an element" else "elements",
-             " it doesn't take: ", paste(extra, collapse = ", "),
+        fail("prior has element(s) it doesn't take: ", paste(extra, collapse = ", "),
              "; a prior holds p1, p2, p12, weights1 and weights2")
     }
     ## a NULL p1, p2 or p12 has length 0, which the scalar check below would
