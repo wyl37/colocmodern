@@ -176,7 +176,7 @@ test_that("as_coloc_finemap() takes idx, one per signal", {
 
 test_that("as_coloc_finemap() refuses an idx that is not one whole number above 0 per signal, with no repeat", {
     e <- expect_error(as_coloc_finemap(lbf, idx = 1:3))
-    expect_identical(conditionMessage(e), "idx has 3 values but bf has 2 rows")
+    expect_identical(conditionMessage(e), "idx has 3 value(s) but bf has 2 row(s)")
     whole <- "idx must be whole numbers above 0, with no missing value and no repeat"
     e <- expect_error(as_coloc_finemap(lbf, idx = c(1, 1)))
     expect_identical(conditionMessage(e), whole)
@@ -205,12 +205,12 @@ test_that("as_coloc_finemap() turns a factor snp column into character, as R bef
 test_that("as_coloc_finemap() refuses an argument it does not take", {
     v <- c(s1 = 0.1, s2 = 3.2)
     e <- expect_error(as_coloc_finemap(lbf, idxx = c(5, 9)))
-    expect_identical(conditionMessage(e), "unused argument: idxx")
+    expect_identical(conditionMessage(e), "unused argument(s): idxx")
     expect_null(conditionCall(e))
     e <- expect_error(as_coloc_finemap(v, idxx = 4, foo = 1))
-    expect_identical(conditionMessage(e), "unused arguments: idxx, foo")
+    expect_identical(conditionMessage(e), "unused argument(s): idxx, foo")
     e <- expect_error(as_coloc_finemap(as_coloc_finemap(lbf), snp = ids))
-    expect_identical(conditionMessage(e), "unused argument: snp")
+    expect_identical(conditionMessage(e), "unused argument(s): snp")
 })
 
 test_that("the validator refuses a coloc_finemap that is not a list", {
@@ -284,7 +284,7 @@ test_that("the validator refuses an idx that is not one whole number above 0 per
     for (idx in list(c(1, 1), c(0, 1), c(-1, 2), c(1.5, 2), c(1, NA), c(1, Inf), c(1, 2^31),
                      c("1", "2")))
         expect_identical(refusal(raw_finemap(idx = idx)), msg)
-    expect_identical(refusal(raw_finemap(idx = 1L)), "idx has 1 value but bf has 2 rows")
+    expect_identical(refusal(raw_finemap(idx = 1L)), "idx has 1 value(s) but bf has 2 row(s)")
     ## whole numbers stored as double pass, and are stored as integer
     f <- new_coloc_finemap(lbf, c(3, 7), data.frame(snp = colnames(lbf)), "susie")
     expect_identical(f$idx, c(3L, 7L))
@@ -318,18 +318,18 @@ test_that("the validator refuses an unknown engine and args that are not a list"
 
 test_that("print() shows the engine, the counts and each signal's top snp", {
     expect_identical(capture.output(print(as_coloc_finemap(lbf))),
-                     c("coloc finemap: external, 2 signals, 5 snps",
+                     c("coloc finemap: external, 2 signal(s), 5 snp(s)",
                        "  signal 1 (idx 1): top snp s2, log BF 3.2",
                        "  signal 2 (idx 2): top snp s4, log BF 6.1"))
     f <- new_coloc_finemap(lbf[2, , drop = FALSE] * 1.23456, 4L, data.frame(snp = colnames(lbf)), "susie")
     expect_identical(capture.output(print(f)),
-                     c("coloc finemap: susie, 1 signal, 5 snps",
+                     c("coloc finemap: susie, 1 signal(s), 5 snp(s)",
                        "  signal 1 (idx 4): top snp s4, log BF 7.53"))
     expect_identical(capture.output(print(as_coloc_finemap(lbf[0, , drop = FALSE]))),
-                     c("coloc finemap: external, 0 signals, 5 snps",
+                     c("coloc finemap: external, 0 signal(s), 5 snp(s)",
                        "  no signals"))
     expect_identical(capture.output(print(as_coloc_finemap(c(s1 = 2)))),
-                     c("coloc finemap: external, 1 signal, 1 snp",
+                     c("coloc finemap: external, 1 signal(s), 1 snp(s)",
                        "  signal 1 (idx 1): top snp s1, log BF 2"))
     capture.output(expect_invisible(print(as_coloc_finemap(lbf))))
 })
@@ -337,7 +337,7 @@ test_that("print() shows the engine, the counts and each signal's top snp", {
 test_that("print() leaves the null column out of the top snp and the count of snps", {
     f <- as_coloc_finemap(cbind(lbf, null = c(9, 9)))
     expect_identical(capture.output(print(f)),
-                     c("coloc finemap: external, 2 signals, 5 snps",
+                     c("coloc finemap: external, 2 signal(s), 5 snp(s)",
                        "  signal 1 (idx 1): top snp s2, log BF 3.2",
                        "  signal 2 (idx 2): top snp s4, log BF 6.1"))
 })
@@ -434,7 +434,7 @@ test_that("print() shows a wakefield coloc_finemap", {
     w <- wakefield_bf(D)
     top <- which.max(w$lABF)
     expect_identical(capture.output(print(finemap(D))),
-                     c("coloc finemap: wakefield, 1 signal, 500 snps",
+                     c("coloc finemap: wakefield, 1 signal(s), 500 snp(s)",
                        paste0("  signal 1 (idx 1): top snp ", D1$snp[top],
                               ", log BF ", format(signif(w$lABF[top], 3)))))
 })

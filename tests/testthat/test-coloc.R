@@ -58,7 +58,7 @@ test_that("an edited coloc_finemap that breaks a rule is refused", {
                      "snps$snp must be the column names of bf, in the same order, without null")
     edited <- x1
     edited$idx <- 1L
-    expect_identical(refusal(coloc(edited, x2)), "idx has 1 value but bf has 2 rows")
+    expect_identical(refusal(coloc(edited, x2)), "idx has 1 value(s) but bf has 2 row(s)")
 })
 
 test_that("coloc() refuses a coloc_finemap with no signal, named by its trait", {

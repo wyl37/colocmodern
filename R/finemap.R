@@ -58,8 +58,7 @@ validate_coloc_finemap <- function(x) {
         any(idx < 1) || any(idx > .Machine$integer.max) || anyDuplicated(idx))
         fail("idx must be whole numbers above 0, with no missing value and no repeat")
     if (length(idx) != nrow(bf))
-        fail("idx has ", length(idx), if (length(idx) == 1L) " value" else " values",
-             " but bf has ", nrow(bf), if (nrow(bf) == 1L) " row" else " rows")
+        fail("idx has ", length(idx), " value(s) but bf has ", nrow(bf), " row(s)")
 
     snps <- x[["snps"]]
     if (!is.data.frame(snps))
@@ -299,7 +298,7 @@ as_coloc_finemap.coloc_finemap <- function(x, ...) {
     if (is.null(nm))
         nm <- character(n)
     nm[nm == ""] <- "(unnamed)"
-    stop("unused argument", if (n > 1L) "s", ": ", paste(nm, collapse = ", "), call. = FALSE)
+    stop("unused argument(s): ", paste(nm, collapse = ", "), call. = FALSE)
 }
 
 ##' @export
@@ -315,8 +314,7 @@ print.coloc_finemap <- function(x, ...) {
     n <- nrow(bf)
     nsnps <- length(snps)
     cat("coloc finemap: ", x[["engine"]], ", ",
-        n, if (n == 1L) " signal, " else " signals, ",
-        nsnps, if (nsnps == 1L) " snp\n" else " snps\n", sep = "")
+        n, " signal(s), ", nsnps, " snp(s)\n", sep = "")
     if (n == 0L)
         cat("  no signals\n")
     for (i in seq_len(n)) {
