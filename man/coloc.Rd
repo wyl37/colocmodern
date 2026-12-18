@@ -44,9 +44,8 @@ each signal by log Bayes factor, whatever the prior weights, \code{PP.H0} to
 \code{position}, and \verb{SNP.PP.H4.row<k>} for each pair, k being the pair's row
 of \code{summary}, with each snp's posterior of being the pair's shared
 causal snp under H4. \code{position} is \code{NA} where neither trait gives one.
-\item \code{prior}: the \code{\link[=coloc_prior]{coloc_prior()}} as used, with \code{p1}, \code{p2} and \code{p12} after
-the cap, and any weights on the shared snps, named by snp id in the
-order of \code{results$snp}.
+\item \code{prior}: the \code{\link[=coloc_prior]{coloc_prior()}} as used, with any weights on the shared
+snps, named by snp id in the order of \code{results$snp}.
 \item \code{messages}: the warnings given while \code{coloc()} ran, in order, or
 \code{character(0)}. A loop over many regions can read them without catching
 warnings.
@@ -109,12 +108,13 @@ its posteriors may not be accurate. Check its \code{beta} and \code{varbeta}.
 
 \section{The prior}{
 
-\code{p1}, \code{p2} and \code{p12} are priors for one snp. Over a large region, the
-prior that some snp is causal, \code{nsnps * p}, can reach 1, and leave nothing
-for no causal snp. \code{coloc()} then caps \code{p1} at \code{1/(n1 + 1)}, where \code{n1} is
-the number of trait 1's snps, \code{p2} likewise for trait 2, and \code{p12} for
-the snps both traits have, each with a warning. When \code{p12} is then above
-the smaller of \code{p1} and \code{p2}, it is set to that, with a warning.
+\code{p1}, \code{p2} and \code{p12} are priors for one snp, and are used as given,
+whatever the number of snps. Each hypothesis is weighed by the prior odds
+of its configurations against the configuration with no causal snp, which
+are \code{p1}, \code{p2}, \code{p1 * p2} and \code{p12} (taking the probability that a snp is
+causal for neither trait as about 1). The constant that would make the
+configuration priors sum to 1 cancels in these odds, so \code{nsnps * p1}
+above 1 needs no correction.
 
 Weights in the prior must give each snp of the trait exactly one weight.
 Named weights are matched to the trait's snp ids. Unnamed weights are

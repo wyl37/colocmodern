@@ -75,8 +75,11 @@ validate_coloc_prior <- function(x, p12_default = FALSE) {
 ##' `p1` is the prior probability that any one SNP is causal for trait 1
 ##' only, `p2` for trait 2 only, and `p12` for both. Each is a single number
 ##' above 0 and below 1, and `p12` must be at least `p1 * p2` and at most the
-##' smaller of `p1` and `p2`. To let the prior vary across SNPs, give
-##' weights, which scale it SNP by SNP.
+##' smaller of `p1` and `p2`. These bounds keep `p12` between what it would
+##' be if the two traits were independent (`p1 * p2`) and what it would be if
+##' every SNP causal for one trait were causal for the other too
+##' (`min(p1, p2)`). To let the prior vary across SNPs, give weights, which
+##' scale it SNP by SNP.
 ##'
 ##' @param p1 the prior probability that any one SNP is causal for trait 1
 ##'   only
@@ -107,17 +110,4 @@ coloc_prior <- function(p1 = 1e-4, p2 = 1e-4, p12 = 5e-6,
                 "  The two weight vectors should be derived from independent sources of\n",
                 "  information, i.e. not computed using the same method.")
     prior
-}
-
-## The cap on a prior in a large region. With nsnps snps,
-## nsnps * p is the prior that some snp is causal, and at 1 or above it leaves
-## nothing for "no causal variant". p then becomes 1/(nsnps + 1), with a
-## warning. suffix names the prior in the warning: "1", "2" or "12".
-adjust_prior=function(p,nsnps,suffix="") {
-    if(nsnps * p >= 1) { ## for very large regions
-        warning(paste0("p",suffix," * nsnps >= 1, setting p",suffix,"=1/(nsnps + 1)"))
-        1/(nsnps + 1)
-    } else {
-        p
-    }
 }

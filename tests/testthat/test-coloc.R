@@ -129,49 +129,27 @@ test_that("overlap.min trims a pair, unless trim_by_posterior is FALSE", {
     expect_identical(res$summary$status, c("ok", "ok"))
 })
 
-test_that("p1, p2 and p12 are capped at 1/(nsnps + 1) in a large region, with each warning kept", {
+test_that("the prior is used as given in a large region, with no warning", {
+    ## nsnps * p is 2 here; the prior odds don't need it below 1
     snps200 <- paste0("s", 1:200)
     bf <- matrix(stats::rnorm(200), nrow = 1, dimnames = list(NULL, snps200))
     g <- as_coloc_finemap(bf)
-    got <- warnings_of(coloc(g, g, prior = coloc_prior(p1 = 0.01, p2 = 0.01, p12 = 0.01)))
-    capped <- c("p1 * nsnps >= 1, setting p1=1/(nsnps + 1)",
-                "p2 * nsnps >= 1, setting p2=1/(nsnps + 1)",
-                "p12 * nsnps >= 1, setting p12=1/(nsnps + 1)")
-    expect_identical(got$warnings, capped)
-    expect_identical(got$value$messages, capped)
-    expect_equal(c(got$value$prior$p1, got$value$prior$p2, got$value$prior$p12), rep(1 / 201, 3))
-    ## p1 counts trait 1's snps, p2 trait 2's, and p12 the shared snps; with
-    ## trimming off, as trait 1's signal is mostly on snps trait 2 lacks
-    h <- as_coloc_finemap(bf[, 1:50, drop = FALSE])
-    got <- warnings_of(coloc(g, h, prior = coloc_prior(p1 = 0.01, p2 = 0.01, p12 = 0.004),
-                             trim_by_posterior = FALSE))
-    expect_identical(got$warnings, capped[1])
-    expect_equal(got$value$prior$p1, 1 / 201)
-    expect_identical(c(got$value$prior$p2, got$value$prior$p12), c(0.01, 0.004))
+    expect_silent(res <- coloc(g, g, prior = coloc_prior(p1 = 0.01, p2 = 0.01, p12 = 0.01)))
+    expect_identical(res$messages, character(0))
+    expect_equal(c(res$prior$p1, res$prior$p2, res$prior$p12), rep(0.01, 3))
+    pp <- combine_bf(bf[1, ], bf[1, ], 0.01, 0.01, 0.01, quiet = TRUE)
+    expect_equal(unname(unlist(res$summary[1, c("PP.H0", "PP.H1", "PP.H2", "PP.H3", "PP.H4")])), unname(pp))
 })
 
-test_that("p12 is then capped at the smaller of p1 and p2, with a warning", {
-    snps200 <- paste0("s", 1:200)
-    g <- as_coloc_finemap(matrix(stats::rnorm(200), nrow = 1, dimnames = list(NULL, snps200)))
-    ## p1 and p2 are capped to 1/201, below p12, which is not capped
-    got <- warnings_of(coloc(g, g, prior = coloc_prior(p1 = 0.005, p2 = 0.005, p12 = 0.999999 / 200)))
-    expect_identical(got$warnings[3], "p12 > min(p1, p2) after the cap, setting p12=min(p1, p2)")
-    expect_identical(got$value$messages, got$warnings)
-    expect_equal(got$value$prior$p12, 1 / 201)
-})
-
-test_that("the prior is capped for SuSiE's fine-mapping too, and nothing else changes", {
+test_that("the prior is used as given for SuSiE's fine-mapping too", {
     skip_if_not_installed("susieR")
     f3 <- finemap(as_coloc_dataset(coloc_test_data$D3), engine = "susie")
     f4 <- finemap(as_coloc_dataset(coloc_test_data$D4), engine = "susie")
     ## over 500 snps, p1 and p2 each add up to 5
     got <- warnings_of(coloc(f3, f4, prior = coloc_prior(p1 = 0.01, p2 = 0.01, p12 = 1e-4)))
-    expect_identical(got$warnings, c("p1 * nsnps >= 1, setting p1=1/(nsnps + 1)",
-                                     "p2 * nsnps >= 1, setting p2=1/(nsnps + 1)"))
+    expect_identical(got$warnings, character(0))
     prior <- got$value$prior
-    expect_equal(c(prior$p1, prior$p2, prior$p12), c(1 / 501, 1 / 501, 1e-4))
-    ref <- coloc(f3, f4, prior = coloc_prior(p1 = 1 / 501, p2 = 1 / 501, p12 = 1e-4))
-    expect_equal(as.data.frame(got$value$summary), as.data.frame(ref$summary))
+    expect_equal(c(prior$p1, prior$p2, prior$p12), c(0.01, 0.01, 1e-4))
 })
 
 test_that("weights named in another order give the result of weights in snp order", {
@@ -321,8 +299,7 @@ test_that("$messages holds the warnings in the order coloc() gave them", {
     ## trait 2 has 2 of trait 1's 200 snps, which hold little of its posterior
     other <- as_coloc_finemap(c(s1 = 1, s2 = 2))
     got <- warnings_of(coloc(g, other, prior = coloc_prior(p1 = 0.01)))
-    expect_identical(got$warnings, c("p1 * nsnps >= 1, setting p1=1/(nsnps + 1)",
-                                     paste("1 of 1 signal pair(s) trimmed, as less than overlap.min (0.5)",
+    expect_identical(got$warnings, c(paste("1 of 1 signal pair(s) trimmed, as less than overlap.min (0.5)",
                                            "of a signal's posterior falls on the shared snps")))
     expect_identical(got$value$messages, got$warnings)
 })

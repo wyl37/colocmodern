@@ -2,7 +2,7 @@
 ## coloc(), which compares two traits' fine-mapping with .coloc_engine(). It
 ## takes two coloc_finemaps, or two coloc_datasets, which it fine-maps first.
 ## Around the engine it checks its inputs, lines each trait's weights up with
-## its snps, caps the prior in a large region, and adds what the engine
+## its snps, and adds what the engine
 ## doesn't know: each signal's idx, the snps' positions, the warnings, and how
 ## each trait was fine-mapped.
 ## ---------------------------------------------------------------------------
@@ -43,12 +43,13 @@
 ##' its posteriors may not be accurate. Check its `beta` and `varbeta`.
 ##'
 ##' @section The prior:
-##' `p1`, `p2` and `p12` are priors for one snp. Over a large region, the
-##' prior that some snp is causal, `nsnps * p`, can reach 1, and leave nothing
-##' for no causal snp. `coloc()` then caps `p1` at `1/(n1 + 1)`, where `n1` is
-##' the number of trait 1's snps, `p2` likewise for trait 2, and `p12` for
-##' the snps both traits have, each with a warning. When `p12` is then above
-##' the smaller of `p1` and `p2`, it is set to that, with a warning.
+##' `p1`, `p2` and `p12` are priors for one snp, and are used as given,
+##' whatever the number of snps. Each hypothesis is weighed by the prior odds
+##' of its configurations against the configuration with no causal snp, which
+##' are `p1`, `p2`, `p1 * p2` and `p12` (taking the probability that a snp is
+##' causal for neither trait as about 1). The constant that would make the
+##' configuration priors sum to 1 cancels in these odds, so `nsnps * p1`
+##' above 1 needs no correction.
 ##'
 ##' Weights in the prior must give each snp of the trait exactly one weight.
 ##' Named weights are matched to the trait's snp ids. Unnamed weights are
@@ -82,9 +83,8 @@
 ##'   `position`, and `SNP.PP.H4.row<k>` for each pair, k being the pair's row
 ##'   of `summary`, with each snp's posterior of being the pair's shared
 ##'   causal snp under H4. `position` is `NA` where neither trait gives one.
-##' * `prior`: the [coloc_prior()] as used, with `p1`, `p2` and `p12` after
-##'   the cap, and any weights on the shared snps, named by snp id in the
-##'   order of `results$snp`.
+##' * `prior`: the [coloc_prior()] as used, with any weights on the shared
+##'   snps, named by snp id in the order of `results$snp`.
 ##' * `messages`: the warnings given while `coloc()` ran, in order, or
 ##'   `character(0)`. A loop over many regions can read them without catching
 ##'   warnings.
@@ -190,18 +190,6 @@ coloc <- function(x1, x2, engine = c("wakefield", "susie"), prior = coloc_prior(
         ## [<- with list() keeps an element that is NULL, where $<- would drop it
         prior["weights1"] <- list(.line_up_weights(prior$weights1, x1$snps$snp, 1L))
         prior["weights2"] <- list(.line_up_weights(prior$weights2, x2$snps$snp, 2L))
-        ## cap the prior for the number of snps. adjust_prior() caps p1, p2 and
-        ## p12 one at a time, which can leave p12 above a capped p1 or p2, where
-        ## validate_coloc_prior() would refuse it
-        prior$p1 <- adjust_prior(prior$p1, nrow(x1$snps), "1")
-        prior$p2 <- adjust_prior(prior$p2, nrow(x2$snps), "2")
-        prior$p12 <- adjust_prior(prior$p12, length(intersect(x1$snps$snp, x2$snps$snp)), "12")
-        top <- min(prior$p1, prior$p2)
-        if (prior$p12 > top) {
-            warning("p12 > min(p1, p2) after the cap, setting p12=min(p1, p2)", call. = FALSE)
-            prior$p12 <- top
-        }
-
         res <- .coloc_engine(x1$bf, x2$bf, prior, overlap.min, trim_by_posterior)
 
         ## the engine numbers each trait's signals by their rows in bf

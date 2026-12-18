@@ -1,4 +1,4 @@
-## coloc_prior(), the checks behind it, and adjust_prior()
+## coloc_prior() and the checks behind it
 
 test_that("coloc_prior() holds the defaults", {
     p <- coloc_prior()
@@ -86,19 +86,4 @@ test_that("weights for both traits warn", {
                    "Prior weights specified for both traits.\n  The two weight vectors should be derived from independent sources of\n  information, i.e. not computed using the same method.",
                    fixed = TRUE)
     expect_silent(coloc_prior(weights1 = c(1, 2)))
-})
-
-test_that("adjust_prior() leaves a prior that has room for no causal variant", {
-    expect_silent(p <- adjust_prior(1e-4, 500, "1"))
-    expect_identical(p, 1e-4)
-})
-
-test_that("adjust_prior() caps a prior at 1/(nsnps + 1) in a large region, with a warning", {
-    expect_warning(p <- adjust_prior(1e-4, 20000, "1"),
-                   "p1 * nsnps >= 1, setting p1=1/(nsnps + 1)", fixed = TRUE)
-    expect_equal(p, 1 / 20001)
-    ## a p * nsnps of exactly 1 is capped too
-    expect_warning(p <- adjust_prior(0.5, 2, "12"),
-                   "p12 * nsnps >= 1, setting p12=1/(nsnps + 1)", fixed = TRUE)
-    expect_equal(p, 1 / 3)
 })

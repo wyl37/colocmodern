@@ -41,8 +41,11 @@ trait or for both. Change the defaults when you have a reason. Otherwise,
 \code{p1} is the prior probability that any one SNP is causal for trait 1
 only, \code{p2} for trait 2 only, and \code{p12} for both. Each is a single number
 above 0 and below 1, and \code{p12} must be at least \code{p1 * p2} and at most the
-smaller of \code{p1} and \code{p2}. To let the prior vary across SNPs, give
-weights, which scale it SNP by SNP.
+smaller of \code{p1} and \code{p2}. These bounds keep \code{p12} between what it would
+be if the two traits were independent (\code{p1 * p2}) and what it would be if
+every SNP causal for one trait were causal for the other too
+(\code{min(p1, p2)}). To let the prior vary across SNPs, give weights, which
+scale it SNP by SNP.
 }
 \examples{
 coloc_prior()                    # the defaults
